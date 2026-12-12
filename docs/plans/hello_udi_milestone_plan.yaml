@@ -106,7 +106,7 @@ content:
   milestones:
 
     - milestone_id: m0
-      udi: prismata.core.milestone.hello_udi.m0_foundation_validation
+      udi: prismata.core.milestone.hello-udi-m0-foundation-validation
       name: Foundation Validation
       sequence: 0
       status: complete
@@ -168,7 +168,7 @@ content:
       blockers: []
 
     - milestone_id: m1
-      udi: prismata.core.milestone.hello_udi.m1_documentation_scaffold
+      udi: prismata.core.milestone.hello-udi-m1-documentation-scaffold
       name: Documentation Scaffold
       sequence: 1
       status: complete
@@ -211,7 +211,7 @@ content:
       blockers: []
 
     - milestone_id: m2
-      udi: prismata.core.milestone.hello_udi.m2_manifest_system_mvp
+      udi: prismata.core.milestone.hello-udi-m2-manifest-system-mvp
       name: Manifest System MVP
       sequence: 2
       status: complete
@@ -226,7 +226,7 @@ content:
       deliverables:
         - type: manifest
           path: examples/manifests/hello_udi/manifest.yaml
-          udi: prismata.example.manifest.hello_udi
+          ref_udi: prismata.example.manifest.hello_udi
           schema_reference: prismata.core.schema.manifest
           content_requirements:
             - module_udi: prismata.example.module.hello_udi
@@ -251,7 +251,7 @@ content:
       blockers: []
 
     - milestone_id: m3
-      udi: prismata.core.milestone.hello_udi.m3_capability_resolution_mvp
+      udi: prismata.core.milestone.hello-udi-m3-capability-resolution-mvp
       name: Capability Resolution MVP
       sequence: 3
       status: complete
@@ -267,7 +267,7 @@ content:
       deliverables:
         - type: capability
           path: examples/capabilities/hello_udi/hello_udi.yaml
-          udi: prismata.example.capability.hello_udi
+          ref_udi: prismata.example.capability.hello_udi
           schema_reference: prismata.core.schema.capability
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
@@ -295,7 +295,7 @@ content:
       blockers: []
 
     - milestone_id: m4
-      udi: prismata.core.milestone.hello_udi.m4_ui_framework_mvp
+      udi: prismata.core.milestone.hello-udi-m4-ui-framework-mvp
       name: Two-Pane UI Framework MVP
       sequence: 4
       status: complete
@@ -311,7 +311,7 @@ content:
       deliverables:
         - type: ui_framework
           path: examples/registry/ui_frameworks/two_pane.yaml
-          udi: prismata.example.ui_framework.two_pane
+          ref_udi: prismata.example.ui_framework.two_pane
           schema_reference: prismata.core.schema.ui-framework
           content_requirements:
             - framework_name: Two Pane Layout
@@ -339,7 +339,7 @@ content:
       blockers: []
 
     - milestone_id: m5
-      udi: prismata.core.milestone.hello_udi.m5_pane_registry_mvp
+      udi: prismata.core.milestone.hello-udi-m5-pane-registry-mvp
       name: Pane Registry MVP
       sequence: 5
       status: complete
@@ -354,7 +354,7 @@ content:
       deliverables:
         - type: pane
           path: examples/registry/panes/lh_test_pane.yaml
-          udi: prismata.example.pane.lh_test
+          ref_udi: prismata.example.pane.lh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Left Pane Test
@@ -363,7 +363,7 @@ content:
             - padding: standard
         - type: pane
           path: examples/registry/panes/rh_test_pane.yaml
-          udi: prismata.example.pane.rh_test
+          ref_udi: prismata.example.pane.rh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Right Pane Test
@@ -390,7 +390,7 @@ content:
       blockers: []
 
     - milestone_id: m6
-      udi: prismata.core.milestone.hello_udi.m6_menu_runtime_mvp
+      udi: prismata.core.milestone.hello-udi-m6-menu-runtime-mvp
       name: Menu Runtime MVP
       sequence: 6
       status: complete
@@ -405,7 +405,7 @@ content:
       deliverables:
         - type: menu
           path: examples/registry/menus/test_menu.yaml
-          udi: prismata.example.menu.test_menu
+          ref_udi: prismata.example.menu.test_menu
           schema_reference: prismata.core.schema.menu
           content_requirements:
             - menu_name: Test Menu
@@ -420,21 +420,21 @@ content:
                   label: "0) Quit"
                   order: 0
         - type: menu_item
-          udi: prismata.example.menu_item.test_lh
+          ref_udi: prismata.example.menu_item.test_lh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - target_pane_udi: prismata.example.pane.lh_test
             - action_type: execute_capability
         - type: menu_item
-          udi: prismata.example.menu_item.test_rh
+          ref_udi: prismata.example.menu_item.test_rh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - target_pane_udi: prismata.example.pane.rh_test
             - action_type: execute_capability
         - type: menu_item
-          udi: prismata.example.menu_item.quit
+          ref_udi: prismata.example.menu_item.quit
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - action_type: quit
@@ -455,7 +455,7 @@ content:
       blockers: []
 
     - milestone_id: m7
-      udi: prismata.core.milestone.hello_udi.m7_udi_context_graph
+      udi: prismata.core.milestone.hello-udi-m7-udi-context-graph
       name: UDI Context Graph
       sequence: 7
       status: complete
@@ -505,7 +505,7 @@ content:
       blockers: []
 
     - milestone_id: m8
-      udi: prismata.core.milestone.hello_udi.m8_hello_udi_capability
+      udi: prismata.core.milestone.hello-udi-m8-hello-udi-capability
       name: Hello_UDI Capability Implementation
       sequence: 8
       status: complete
@@ -520,7 +520,7 @@ content:
       
       deliverables:
         - type: capability
-          udi: prismata.example.capability.hello_udi
+          ref_udi: prismata.example.capability.hello_udi
           implementation: |
             Given runtime context with related_objects[]:
             
@@ -548,7 +548,7 @@ content:
       blockers: []
 
     - milestone_id: m9
-      udi: prismata.core.milestone.hello_udi.m9_pane_output_injection
+      udi: prismata.core.milestone.hello-udi-m9-pane-output-injection
       name: Pane Output Injection
       sequence: 9
       status: complete
@@ -594,7 +594,7 @@ content:
       blockers: []
 
     - milestone_id: m10
-      udi: prismata.core.milestone.hello_udi.m10_runtime_loop
+      udi: prismata.core.milestone.hello-udi-m10-runtime-loop
       name: Runtime Loop
       sequence: 10
       status: complete
@@ -637,7 +637,7 @@ content:
       blockers: []
 
     - milestone_id: m11
-      udi: prismata.core.milestone.hello_udi.m11_structural_validation
+      udi: prismata.core.milestone.hello-udi-m11-structural-validation
       name: Structural UI Validation
       sequence: 11
       status: complete
