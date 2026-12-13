@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import textwrap
 from typing import Any
 
 from core.border import BorderSpec
@@ -89,6 +90,10 @@ class PaneRuntime:
         border: BorderSpec | dict[str, Any] | None = None,
         width: int | None = None,
         height: int | None = None,
+        content_lines: list[str] | None = None,
+        pinned_lines: list[str] | None = None,
+        top_padding_lines: int = 1,
+        scroll_to_end: bool = True,
     ) -> str:
         """Render a minimal ASCII-style pane frame for terminal demo output."""
         if role_palette is not None:
@@ -130,6 +135,15 @@ class PaneRuntime:
         pad = max(0, pane_width - 2)
         title_text = self.pane.title or self.pane.id
         header = f" {title_text[: max(0, pad - 1)]}".ljust(pane_width - 1)
+        body_width = max(1, pane_width - 2)
+        wrapped_content = self._prepare_content_lines(
+            content_lines=content_lines or [],
+            pinned_lines=pinned_lines or [],
+            width=body_width,
+            top_padding_lines=top_padding_lines,
+            visible_rows=max(0, pane_height - 3),
+            scroll_to_end=scroll_to_end,
+        )
 
         lines: list[str] = []
         top = choice["top_left"] + (choice["horizontal"] * max(0, pane_width - 2)) + choice["top_right"]
@@ -137,15 +151,66 @@ class PaneRuntime:
 
         for row in range(1, pane_height - 1):
             if row == 1:
-                content = header[: max(0, pane_width - 2)]
-                row_text = choice["vertical"] + content.ljust(max(0, pane_width - 2)) + choice["vertical"]
+                content = header[:body_width]
+                row_text = choice["vertical"] + content.ljust(body_width) + choice["vertical"]
             else:
-                row_text = choice["vertical"] + (" " * max(0, pane_width - 2)) + choice["vertical"]
+                content_index = row - 2
+                content = wrapped_content[content_index] if content_index < len(wrapped_content) else ""
+                row_text = choice["vertical"] + content[:body_width].ljust(body_width) + choice["vertical"]
             lines.append(row_text)
 
         bottom = choice["bottom_left"] + (choice["horizontal"] * max(0, pane_width - 2)) + choice["bottom_right"]
         lines.append(bottom)
         return "\n".join(lines)
+
+    @staticmethod
+    def _prepare_content_lines(
+        content_lines: list[str],
+        pinned_lines: list[str],
+        width: int,
+        top_padding_lines: int,
+        visible_rows: int,
+        scroll_to_end: bool,
+    ) -> list[str]:
+        def _wrap(lines: list[str]) -> list[str]:
+            wrapped_lines: list[str] = []
+            for raw_line in lines:
+                line = str(raw_line)
+                if line == "":
+                    wrapped_lines.append("")
+                    continue
+                wrapped_lines.extend(
+                    textwrap.wrap(
+                        line,
+                        width=width,
+                        replace_whitespace=False,
+                        drop_whitespace=False,
+                        break_long_words=True,
+                        break_on_hyphens=False,
+                    )
+                    or [""]
+                )
+            return wrapped_lines
+
+        pinned = ([""] * max(0, top_padding_lines)) + _wrap(pinned_lines)
+        dynamic = _wrap(content_lines)
+        if pinned and dynamic:
+            pinned.append("")
+
+        if visible_rows <= 0:
+            return []
+
+        if len(pinned) >= visible_rows:
+            return pinned[-visible_rows:]
+
+        dynamic_rows = visible_rows - len(pinned)
+        if len(dynamic) <= dynamic_rows:
+            return pinned + dynamic
+
+        if scroll_to_end:
+            return pinned + dynamic[-dynamic_rows:]
+
+        return pinned + dynamic[:dynamic_rows]
 
     def render(
         self,
