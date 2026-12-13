@@ -173,7 +173,7 @@ class HelloUDIRuntimeEngine:
         lines.extend(f"{item.id}) {item.label}" for item in self.menu.items if item.enabled)
         return lines
 
-    def _terminal_layout(self) -> tuple[int, int]:
+    def _terminal_layout(self) -> tuple[int, int, int]:
         terminal_size = shutil.get_terminal_size((120, 40))
         total_width = max(60, terminal_size.columns)
         total_height = max(18, terminal_size.lines)

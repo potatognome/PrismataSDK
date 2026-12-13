@@ -192,9 +192,10 @@ class PaneRuntime:
                 )
             return wrapped_lines
 
-        pinned = ([""] * max(0, top_padding_lines)) + _wrap(pinned_lines)
+        wrapped_pinned = _wrap(pinned_lines)
+        pinned = ([""] * max(0, top_padding_lines)) + wrapped_pinned
         dynamic = _wrap(content_lines)
-        if pinned and dynamic:
+        if wrapped_pinned and dynamic:
             pinned.append("")
 
         if visible_rows <= 0:
