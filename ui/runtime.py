@@ -2,11 +2,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import re
+import shutil
 from typing import Callable, Any
 
 import yaml
 
 from capabilities.registry import Capability
+from core.chroma import ChromaLoader, ChromaSpec
 from ui.frameworks import UIFramework, UIFrameworkLoader
 from ui.menus import Menu, MenuLoader
 from ui.panes import Pane, PaneLoader, PaneRuntime
@@ -85,6 +88,9 @@ class HelloUDIRuntimeEngine:
         self.menu: Menu
         self.capability: Capability
         self.pane_states: dict[str, str] = {}
+        self.pane_histories: dict[str, list[str]] = {}
+        self.chroma: ChromaSpec | None = None
+        self.active_menu_pane: str = "prismata.example.pane.lh_test"
         self._load()
 
     @staticmethod
@@ -120,6 +126,63 @@ class HelloUDIRuntimeEngine:
             self.sdk_root / "examples" / "capabilities" / "hello_udi" / "hello_udi.yaml"
         )
         self.pane_states = {pane_udi: "" for pane_udi in self.panes}
+        self.pane_histories = {pane_udi: [] for pane_udi in self.panes}
+        self.chroma = self._load_default_chroma()
+        for pane in self.panes.values():
+            if not pane.colour_roles:
+                pane.colour_roles = ["default", "primary-surface", "menu_surface", "border"]
+
+    @staticmethod
+    def _ansi_rgb_to_hex(value: str) -> str:
+        if not value.startswith("ansi:rgb(") or not value.endswith(")"):
+            return value
+        parts = re.findall(r"\d+", value)
+        if len(parts) != 3:
+            return value
+        red, green, blue = (max(0, min(255, int(part))) for part in parts)
+        return "#{:02x}{:02x}{:02x}".format(red, green, blue)
+
+    def _load_default_chroma(self) -> ChromaSpec:
+        payload = self._load_yaml(
+            self.sdk_root / "examples" / "registry" / "colour-scheme.d" / "default.colour-scheme.object.yaml"
+        )
+        content = payload.get("content")
+        role_mapping = content.get("roles") if isinstance(content, dict) else None
+        if not isinstance(role_mapping, dict) and isinstance(content, dict):
+            role_mapping = content
+
+        palette: dict[str, str] = {}
+        if isinstance(role_mapping, dict):
+            for role_name, colour_value in role_mapping.items():
+                if isinstance(colour_value, dict):
+                    foreground = colour_value.get("fg")
+                else:
+                    foreground = colour_value
+                if isinstance(foreground, str):
+                    palette[str(role_name)] = self._ansi_rgb_to_hex(foreground)
+        return ChromaLoader.load({"id": str(payload.get("id", "default")), "palette": palette})
+
+    def _append_pane_output(self, pane_udi: str, output: str) -> None:
+        history = self.pane_histories.setdefault(pane_udi, [])
+        if history:
+            history.append("")
+        history.extend(output.splitlines() or [""])
+
+    def _menu_lines(self) -> list[str]:
+        lines = [f"[{self.menu.title}]"]
+        lines.extend(f"{item.id}) {item.label}" for item in self.menu.items if item.enabled)
+        return lines
+
+    def _terminal_layout(self) -> tuple[int, int, int]:
+        terminal_size = shutil.get_terminal_size((120, 40))
+        total_width = max(60, terminal_size.columns)
+        total_height = max(18, terminal_size.lines)
+        gap = 2
+        inner_width = max(42, total_width - gap)
+        left_width = inner_width // 2
+        right_width = inner_width - left_width
+        pane_height = max(12, total_height - 4)
+        return left_width, right_width, pane_height
 
     def select(self, key: str) -> tuple[bool, str | None]:
         if key == "0":
@@ -127,11 +190,15 @@ class HelloUDIRuntimeEngine:
 
         menu_item = next((item for item in self.menu.items if item.id == key), None)
         if menu_item is None:
-            return True, f"Unknown menu selection: {key}"
+            message = f"Unknown menu selection: {key}"
+            self._append_pane_output(self.active_menu_pane, message)
+            return True, message
         if menu_item.action == "quit":
             return False, None
         if menu_item.action != "execute_capability" or not menu_item.capability or not menu_item.target_pane:
-            return True, f"Menu item {key} is not executable"
+            message = f"Menu item {key} is not executable"
+            self._append_pane_output(self.active_menu_pane, message)
+            return True, message
 
         context = ContextGraphBuilder.build(
             initiating_object=menu_item.udi or f"prismata.example.menu_item.test_{key}",
@@ -147,6 +214,8 @@ class HelloUDIRuntimeEngine:
             menu_item.target_pane,
             output,
         )
+        self._append_pane_output(menu_item.target_pane, output)
+        self.active_menu_pane = menu_item.target_pane
         return True, output
 
     def render(self) -> str:
@@ -154,24 +223,37 @@ class HelloUDIRuntimeEngine:
         right_udi = "prismata.example.pane.rh_test"
         left_pane = PaneRuntime(self.panes[left_udi])
         right_pane = PaneRuntime(self.panes[right_udi])
-        left_output = self.pane_states.get(left_udi, "")
-        right_output = self.pane_states.get(right_udi, "")
+        left_width, right_width, pane_height = self._terminal_layout()
 
-        left_pane.pane.size = {"width": 48, "height": 14}
-        right_pane.pane.size = {"width": 48, "height": 14}
-        left_lines = left_pane.render_frame(width=48, height=14).splitlines()
-        right_lines = right_pane.render_frame(width=48, height=14).splitlines()
+        left_content = list(self.pane_histories.get(left_udi, []))
+        right_content = list(self.pane_histories.get(right_udi, []))
+        left_menu_lines: list[str] = []
+        right_menu_lines: list[str] = []
+        menu_lines = self._menu_lines()
+        if self.active_menu_pane == left_udi:
+            left_menu_lines = menu_lines
+        else:
+            right_menu_lines = menu_lines
 
-        if left_output:
-            left_lines[1] = "|" + " " + left_output.splitlines()[0][:46].ljust(46) + "|"
-        if right_output:
-            right_lines[1] = "|" + " " + right_output.splitlines()[0][:46].ljust(46) + "|"
+        left_pane.pane.size = {"width": left_width, "height": pane_height}
+        right_pane.pane.size = {"width": right_width, "height": pane_height}
+        chroma_payload = self.chroma if self.chroma is not None else {"id": "default", "palette": {}}
+        left_lines = left_pane.render_frame(
+            chroma=chroma_payload,
+            width=left_width,
+            height=pane_height,
+            content_lines=left_content,
+            pinned_lines=left_menu_lines,
+        ).splitlines()
+        right_lines = right_pane.render_frame(
+            chroma=chroma_payload,
+            width=right_width,
+            height=pane_height,
+            content_lines=right_content,
+            pinned_lines=right_menu_lines,
+        ).splitlines()
 
-        lines = [left + "  " + right for left, right in zip(left_lines, right_lines)]
-        lines.append("")
-        for item in self.menu.items:
-            lines.append(f"{item.id}) {item.label}")
-        return "\n".join(lines)
+        return "\n".join(left + "  " + right for left, right in zip(left_lines, right_lines))
 
     def run(
         self,
@@ -185,5 +267,3 @@ class HelloUDIRuntimeEngine:
             if not continue_running:
                 output_fn("Goodbye.")
                 return
-            if message:
-                output_fn(message)

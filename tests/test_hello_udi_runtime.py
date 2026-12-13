@@ -80,3 +80,32 @@ def test_hello_udi_engine_routes_left_right_and_quit():
     quit_running, quit_output = engine.select("0")
     assert quit_running is False
     assert quit_output is None
+
+
+def test_hello_udi_engine_places_menu_in_active_pane():
+    engine = HelloUDIRuntimeEngine()
+    engine._terminal_layout = lambda: (36, 36, 14)
+
+    initial_render = engine.render()
+    assert "|[Test Menu]" in initial_render
+
+    engine.select("2")
+    moved_render = engine.render()
+    menu_lines = [line for line in moved_render.splitlines() if "1) Test LH Pane" in line]
+    assert menu_lines
+    left_column, right_column = menu_lines[0].split("  ", 1)
+    assert "1) Test LH Pane" not in left_column
+    assert "1) Test LH Pane" in right_column
+
+
+def test_hello_udi_engine_scrolls_to_latest_output():
+    engine = HelloUDIRuntimeEngine()
+    engine._terminal_layout = lambda: (34, 34, 14)
+
+    for _ in range(3):
+        engine.select("1")
+
+    rendered = engine.render()
+    assert "Hello to" in rendered
+    assert "capability.hello_udi" in rendered
+    assert "1) Test LH Pane" in rendered
