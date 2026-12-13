@@ -79,3 +79,41 @@ def test_pane_runtime_applies_chroma_and_border_from_registry_payloads():
     assert rendered["border_pattern"] == "single-line"
     assert rendered["applied_chroma"] == {"default": {"primary-surface": "#112233", "border-fg": "#334455"}}
     assert rendered["applied_border"] == {"single-line": "single-line"}
+
+
+def test_pane_runtime_render_frame_wraps_and_scrolls_content():
+    pane = Pane(id="pane.main", title="Scrollable", size={"width": 24, "height": 8}, border_pattern="single-line")
+    runtime = PaneRuntime(pane=pane)
+
+    frame = runtime.render_frame(
+        width=24,
+        height=8,
+        content_lines=[
+            "first line that is intentionally long",
+            "second line that is intentionally long",
+            "third line that is intentionally long",
+            "latest marker",
+        ],
+    )
+
+    assert "latest marker" in frame
+    assert "first line that is" not in frame
+
+
+def test_pane_runtime_render_frame_does_not_insert_separator_without_pinned_lines():
+    pane = Pane(id="pane.main", title="NoPinned", size={"width": 24, "height": 8}, border_pattern="single-line")
+    runtime = PaneRuntime(pane=pane)
+
+    frame = runtime.render_frame(
+        width=24,
+        height=8,
+        content_lines=["line one", "line two"],
+        pinned_lines=[],
+        top_padding_lines=1,
+        scroll_to_end=False,
+    )
+    lines = frame.splitlines()
+
+    line_one_index = next(i for i, line in enumerate(lines) if "line one" in line)
+    line_two_index = next(i for i, line in enumerate(lines) if "line two" in line)
+    assert line_two_index == line_one_index + 1
