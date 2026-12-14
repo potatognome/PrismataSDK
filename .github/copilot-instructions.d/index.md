@@ -1,5 +1,7 @@
 # PrismataSDK Copilot Instruction Index
 
+Last Updated: 2026-12-14
+
 ## Load Order
 
 1. `../copilot-instructions.md`
@@ -23,4 +25,4 @@
 - Hello_UDI plan: `docs/plans/hello_udi_milestone_plan.yaml`
 - Migration plan: `.github/PrismataSDK-migration-plan.md`
 - Migration checklist: `.github/checklists/prismatasdk-migration-checklist.md`
-- KADD source: `../PrismataCore/canonical/kadd/` in sibling workspaces
+- KADD source: `../PrismataCore/evolution/kadd/` in sibling workspaces

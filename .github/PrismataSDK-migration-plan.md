@@ -1,10 +1,10 @@
 # PrismataSDK Migration Plan
 
-## Created: 2026-10-15  Last Updated: 2026-11-22
+## Created: 2026-10-15  Last Updated: 2026-12-14
 
 ## Architectural References
 
-- Follow KADD in `../PrismataCore/canonical/kadd/` when repositories are sibling checkouts.
+- Follow KADD in `../PrismataCore/evolution/kadd/` when repositories are sibling checkouts.
 - Follow PrismataSDK at `docs/guides/prismata.sdk.dev-guide.md`.
 - Track the Hello_UDI vertical slice in `docs/plans/hello_udi_milestone_plan.yaml`.
 - Use `.github/copilot-instructions.d/index.md` for repository-specific agent guidance.

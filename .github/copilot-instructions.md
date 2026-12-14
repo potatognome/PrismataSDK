@@ -1,6 +1,6 @@
 # Copilot Instructions for PrismataSDK
 
-## Created: 2026-10-15  Last Updated: 2026-11-21
+## Created: 2026-10-15  Last Updated: 2026-12-14
 
 PrismataSDK is the runtime, security, tooling, rendering, and composition repository.
 It consumes definitions owned by PrismataCore and does not redefine canonical schemas,
@@ -10,7 +10,7 @@ Read `.github/copilot-instructions.d/index.md` before repository work.
 
 ## Authoritative References
 
-- PrismataCore KADD: `../PrismataCore/canonical/kadd/` in a sibling-checkout workspace,
+- PrismataCore KADD: `../PrismataCore/evolution/kadd/` in a sibling-checkout workspace,
   or the separately versioned PrismataCore dependency when repositories are cloned independently.
 - SDK developer guide: `docs/guides/prismata.sdk.dev-guide.md`
 - Hello_UDI milestone plan: `docs/plans/hello_udi_milestone_plan.yaml`

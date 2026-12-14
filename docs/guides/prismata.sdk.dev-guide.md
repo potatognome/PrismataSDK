@@ -1,5 +1,7 @@
 # PrismataSDK Developer Guide
 
+Last Updated: 2026-12-14
+
 ## Purpose
 
 PrismataSDK is the runtime, security, tooling, rendering, and composition layer of the Prismata ecosystem.
@@ -13,7 +15,7 @@ The architectural intent comes from KADD:
 - PrismataSDK implements runtime behavior, rendering, tooling, security, composition, and orchestration.
 - PrismataCorp governs tenants, archives, policies, stewardship, and preservation.
 
-See `PrismataCore/canonical/kadd/` for authoritative architectural intent. In particular:
+See `PrismataCore/evolution/kadd/` for authoritative architectural intent. In particular:
 
 - `1-definitions/` defines the vision, principles, and doctrines.
 - `2-architecture/` defines systems, ownership, relationships, and decisions.
