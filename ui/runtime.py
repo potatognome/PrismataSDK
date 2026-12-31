@@ -113,11 +113,13 @@ class HelloUDIRuntimeEngine:
         self.capability: Capability | None = None
         self.pane_states: dict[str, str] = {}
         self.pane_histories: dict[str, list[str]] = {}
+        self.pane_regions: dict[str, dict[str, int]] = {}
         self.registry_payloads: dict[str, dict[str, Any]] = {}
         self.border_payloads: dict[str, dict[str, Any]] = {}
         self._reported_border_diagnostics: set[str] = set()
         self.chroma: ChromaSpec | None = None
         self.active_menu_pane: str = ""
+        self.active_input_targets: set[str] = set()
         self.terminal_colour_mode = detect_colour_mode(stream=sys.stdout, environ=os.environ)
         self.last_diagnostic: RuntimeDiagnostic | None = None
         self._load()
@@ -287,6 +289,8 @@ class HelloUDIRuntimeEngine:
         )
         if self.active_menu_pane not in self.panes and self.panes:
             self.active_menu_pane = next(iter(self.panes))
+        if self.active_menu_pane:
+            self.active_input_targets.add(self.active_menu_pane)
 
     @staticmethod
     def _ansi_rgb_to_hex(value: str) -> str:
@@ -362,6 +366,23 @@ class HelloUDIRuntimeEngine:
         for index in range(remainder):
             widths[index] += 1
         return widths, pane_height
+
+    def set_input_target(self, pane_udi: str, enabled: bool = True) -> tuple[bool, str | None]:
+        if pane_udi not in self.panes:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="focus-target-not-found",
+                    message=f"Input target pane was not found: {pane_udi}",
+                    source_udi=pane_udi,
+                )
+            )
+            return False, message
+
+        if enabled:
+            self.active_input_targets.add(pane_udi)
+        else:
+            self.active_input_targets.discard(pane_udi)
+        return True, None
 
     def select(self, key: str) -> tuple[bool, str | None]:
         if key == "0":
@@ -441,6 +462,7 @@ class HelloUDIRuntimeEngine:
         )
         self._append_pane_output(target_pane, output)
         self.active_menu_pane = target_pane
+        self.active_input_targets.add(target_pane)
         return True, output
 
     def render(self) -> str:
@@ -449,13 +471,20 @@ class HelloUDIRuntimeEngine:
             pane_order = list(self.panes.keys())
         pane_widths, pane_height = self._pane_widths_and_height(len(pane_order))
         menu_lines = self._menu_lines()
+        menu_owner_pane = self.framework_runtime.resolve_menu_target(self.menu.id) or self.active_menu_pane
+        if menu_owner_pane not in self.panes:
+            menu_owner_pane = self.active_menu_pane if self.active_menu_pane in self.panes else pane_order[0]
         rendered_columns: list[list[str]] = []
         chroma_payload = self.chroma if self.chroma is not None else {"id": "default", "palette": {}}
+        self.pane_regions = {}
+        current_x = 0
         for index, pane_udi in enumerate(pane_order):
             pane_width = pane_widths[index] if index < len(pane_widths) else pane_widths[-1]
             pane_runtime = PaneRuntime(self.panes[pane_udi])
             pane_runtime.pane.size = {"width": pane_width, "height": pane_height}
-            pinned_lines = menu_lines if pane_udi == self.active_menu_pane else []
+            self.pane_regions[pane_udi] = {"x": current_x, "y": 0, "width": pane_width, "height": pane_height}
+            current_x += pane_width + 2
+            pinned_lines = menu_lines if pane_udi == menu_owner_pane else []
             border_payload = self._resolve_border_payload(pane_udi, pane_runtime.pane)
             pane_lines = pane_runtime.render_frame(
                 chroma=chroma_payload,

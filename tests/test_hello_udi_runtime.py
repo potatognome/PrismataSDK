@@ -82,7 +82,7 @@ def test_hello_udi_engine_routes_left_right_and_quit():
     assert quit_output is None
 
 
-def test_hello_udi_engine_places_menu_in_active_pane():
+def test_hello_udi_engine_keeps_menu_in_bound_pane():
     engine = HelloUDIRuntimeEngine()
     engine._terminal_layout = lambda: (36, 36, 14)
 
@@ -94,8 +94,8 @@ def test_hello_udi_engine_places_menu_in_active_pane():
     menu_lines = [line for line in moved_render.splitlines() if "1) Test LH Pane" in line]
     assert menu_lines
     left_column, right_column = menu_lines[0].split("  ", 1)
-    assert "1) Test LH Pane" not in left_column
-    assert "1) Test LH Pane" in right_column
+    assert "1) Test LH Pane" in left_column
+    assert "1) Test LH Pane" not in right_column
 
 
 def test_hello_udi_engine_scrolls_to_latest_output():
@@ -142,3 +142,38 @@ def test_hello_udi_engine_falls_back_to_single_line_border_with_diagnostic():
     assert "┌" in rendered
     assert engine.last_diagnostic is not None
     assert engine.last_diagnostic.code == "border-reference-not-found"
+
+
+def test_hello_udi_engine_supports_multiple_active_input_targets():
+    engine = HelloUDIRuntimeEngine()
+
+    success, message = engine.set_input_target("prismata.example.pane.rh_test", enabled=True)
+    assert success is True
+    assert message is None
+    assert "prismata.example.pane.lh_test" in engine.active_input_targets
+    assert "prismata.example.pane.rh_test" in engine.active_input_targets
+
+    success_disable, _ = engine.set_input_target("prismata.example.pane.lh_test", enabled=False)
+    assert success_disable is True
+    assert "prismata.example.pane.lh_test" not in engine.active_input_targets
+    assert "prismata.example.pane.rh_test" in engine.active_input_targets
+
+
+def test_hello_udi_engine_reports_missing_input_target():
+    engine = HelloUDIRuntimeEngine()
+
+    success, message = engine.set_input_target("prismata.example.pane.missing", enabled=True)
+
+    assert success is False
+    assert message is not None
+    assert message.startswith("[focus-target-not-found]")
+
+
+def test_hello_udi_engine_tracks_pane_regions_on_render():
+    engine = HelloUDIRuntimeEngine()
+    engine._terminal_layout = lambda: (30, 30, 12)
+
+    engine.render()
+
+    assert engine.pane_regions["prismata.example.pane.lh_test"]["x"] == 0
+    assert engine.pane_regions["prismata.example.pane.rh_test"]["x"] == 32
