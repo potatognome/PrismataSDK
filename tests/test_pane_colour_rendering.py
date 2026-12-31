@@ -57,8 +57,8 @@ def test_pane_runtime_render_frame_draws_visible_text_border():
     frame = runtime.render_frame()
 
     assert "Demo Pane" in frame
-    assert "+" in frame
-    assert "|" in frame
+    assert "┌" in frame
+    assert "│" in frame
 
 
 def test_pane_runtime_applies_chroma_and_border_from_registry_payloads():
@@ -79,6 +79,60 @@ def test_pane_runtime_applies_chroma_and_border_from_registry_payloads():
     assert rendered["border_pattern"] == "single-line"
     assert rendered["applied_chroma"] == {"default": {"primary-surface": "#112233", "border-fg": "#334455"}}
     assert rendered["applied_border"] == {"single-line": "single-line"}
+
+
+def test_pane_runtime_uses_registry_border_glyphs_from_cmf_payload():
+    pane = Pane(id="pane.main", title="Glyph Pane", size={"width": 16, "height": 6})
+    runtime = PaneRuntime(pane=pane)
+    border_payload = {
+        "id": "single-line",
+        "kind": "border-pattern",
+        "content": {
+            "glyphs": {
+                "top": "─",
+                "bottom": "─",
+                "left": "│",
+                "right": "│",
+                "top_left": "┌",
+                "top_right": "┐",
+                "bottom_left": "└",
+                "bottom_right": "┘",
+            }
+        },
+    }
+
+    frame = runtime.render_frame(border=border_payload)
+
+    assert frame.startswith("┌")
+    assert "┐" in frame.splitlines()[0]
+    assert frame.endswith("┘")
+
+
+def test_pane_runtime_falls_back_when_registry_border_glyphs_are_invalid():
+    pane = Pane(id="pane.main", title="Fallback Pane", size={"width": 16, "height": 6})
+    runtime = PaneRuntime(pane=pane)
+    invalid_border = {
+        "id": "double-line",
+        "kind": "border-pattern",
+        "content": {
+            "glyphs": {
+                "top": "=",
+                "bottom": "=",
+                "left": "||",
+                "right": "||",
+                "top_left": "╔",
+                "top_right": "╗",
+                "bottom_left": "╚",
+                "bottom_right": "╝",
+            }
+        },
+    }
+
+    frame = runtime.render_frame(border=invalid_border)
+
+    assert "║" in frame
+    assert any(item.startswith("glyph-multi-char:left") for item in runtime.border_diagnostics)
+    assert any(item.startswith("glyph-multi-char:right") for item in runtime.border_diagnostics)
 
 
 def test_pane_runtime_render_frame_wraps_and_scrolls_content():

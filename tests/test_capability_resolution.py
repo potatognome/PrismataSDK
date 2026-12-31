@@ -50,6 +50,13 @@ def test_capability_registry_rejects_duplicate_registration():
     with pytest.raises(ValueError, match=r"Capability already registered: pane"):
         registry.register(Capability(name="pane"))
 
+def test_capability_registry_rejects_duplicate_udi_registration():
+    registry = CapabilityRegistry()
+    registry.register(Capability(name="pane.primary", udi="prismata.example.capability.shared"))
+
+    with pytest.raises(ValueError, match=r"Capability UDI already registered: prismata.example.capability.shared"):
+        registry.register(Capability(name="pane.secondary", udi="prismata.example.capability.shared"))
+
 
 def test_hello_udi_capability_loads_as_cmf_capability():
     path = Path(__file__).resolve().parents[1] / "examples" / "capabilities" / "hello_udi" / "hello_udi.yaml"

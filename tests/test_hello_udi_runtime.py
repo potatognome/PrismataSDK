@@ -87,7 +87,7 @@ def test_hello_udi_engine_places_menu_in_active_pane():
     engine._terminal_layout = lambda: (36, 36, 14)
 
     initial_render = engine.render()
-    assert "|[Test Menu]" in initial_render
+    assert "[Test Menu]" in initial_render
 
     engine.select("2")
     moved_render = engine.render()
@@ -109,3 +109,36 @@ def test_hello_udi_engine_scrolls_to_latest_output():
     assert "Hello to" in rendered
     assert "capability.hello_udi" in rendered
     assert "1) Test LH Pane" in rendered
+
+
+def test_hello_udi_engine_accepts_canonical_inject_into_pane_field():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+
+    assert menu_item.inject_into_pane == "prismata.example.pane.lh_test"
+    assert menu_item.resolved_target_pane == "prismata.example.pane.lh_test"
+
+
+def test_hello_udi_engine_reports_structured_diagnostic_for_invalid_target_pane():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+    menu_item.inject_into_pane = "prismata.example.pane.unknown"
+
+    continue_running, message = engine.select("1")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[pane-not-in-framework]")
+    assert "Target pane is not part of the composed framework" in message
+
+
+def test_hello_udi_engine_falls_back_to_single_line_border_with_diagnostic():
+    engine = HelloUDIRuntimeEngine()
+    pane = engine.panes["prismata.example.pane.lh_test"]
+    pane.border_pattern = "prismata.example-registry.border-pattern.missing"
+
+    rendered = engine.render()
+
+    assert "┌" in rendered
+    assert engine.last_diagnostic is not None
+    assert engine.last_diagnostic.code == "border-reference-not-found"

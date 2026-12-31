@@ -1,4 +1,4 @@
-from ui.frameworks import UIFramework, UIFrameworkRuntime, resolve_menu_target
+from ui.frameworks import UIFramework, UIFrameworkLoader, UIFrameworkRuntime, resolve_menu_target
 
 
 def test_framework_resolves_menu_target_from_route_table():
@@ -92,3 +92,27 @@ def test_framework_returns_none_for_unknown_slot_or_invalid_target():
 
     assert runtime.resolve_menu_target("menu.unknown") is None
     assert runtime.resolve_menu_target("menu.invalid") is None
+
+
+def test_framework_loader_derives_menu_routes_from_pane_bindings():
+    payload = {
+        "id": "framework.binding",
+        "udi": "prismata.example.ui-framework.binding",
+        "kind": "ui-framework",
+        "version": "1.0.0",
+        "content": {
+            "panes": ["pane.left", "pane.right"],
+            "menus": ["menu.left", "menu.right"],
+            "pane_bindings": [
+                {"pane": "pane.left", "menu": "menu.left"},
+                {"pane": "pane.right", "menu": "menu.right"},
+            ],
+            "menu_routes": {"menu.left": "pane.legacy"},
+        },
+    }
+
+    framework = UIFrameworkLoader.load(payload)
+    runtime = UIFrameworkRuntime(framework=framework)
+
+    assert runtime.resolve_menu_target("menu.left") == "pane.left"
+    assert runtime.resolve_menu_target("menu.right") == "pane.right"

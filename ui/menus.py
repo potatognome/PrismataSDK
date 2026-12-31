@@ -12,8 +12,13 @@ class MenuItem:
     target: str | None = None
     action: str | None = None
     capability: str | None = None
+    inject_into_pane: str | None = None
     target_pane: str | None = None
     enabled: bool = True
+
+    @property
+    def resolved_target_pane(self) -> str | None:
+        return self.inject_into_pane or self.target_pane
 
 
 @dataclass(slots=True)
@@ -65,6 +70,7 @@ class MenuLoader:
                     target=raw_item.get("target"),
                     action=raw_item.get("action"),
                     capability=raw_item.get("capability"),
+                    inject_into_pane=raw_item.get("inject_into_pane"),
                     target_pane=raw_item.get("target_pane"),
                     enabled=bool(raw_item.get("enabled", True)),
                 )
