@@ -6,6 +6,7 @@ from typing import Any
 
 from core.border import BorderSpec
 from core.chroma import ChromaSpec
+from ui.terminal import colourize
 
 
 @dataclass(slots=True)
@@ -36,6 +37,7 @@ class PaneRuntime:
     applied_border: dict[str, str] = field(default_factory=dict)
     resolved_border_glyphs: dict[str, str] = field(default_factory=dict)
     border_diagnostics: list[str] = field(default_factory=list)
+    colour_diagnostics: list[str] = field(default_factory=list)
 
     _GLYPH_KEYS = (
         "top",
@@ -50,6 +52,11 @@ class PaneRuntime:
 
     def resolve_role_colours(self, role_palette: dict[str, str], default_colour: str = "#000000") -> dict[str, str]:
         resolved = apply_role_palette(self.pane, role_palette, default_colour=default_colour)
+        self.colour_diagnostics = [
+            f"colour-role-not-found:{role}"
+            for role in self.pane.colour_roles
+            if role not in role_palette
+        ]
         self.resolved_role_colours = resolved
         return resolved
 
@@ -184,6 +191,7 @@ class PaneRuntime:
         pinned_lines: list[str] | None = None,
         top_padding_lines: int = 1,
         scroll_to_end: bool = True,
+        terminal_colour_mode: str = "mono",
     ) -> str:
         """Render a minimal ASCII-style pane frame for terminal demo output."""
         if role_palette is not None:
@@ -208,6 +216,12 @@ class PaneRuntime:
         title_text = self.pane.title or self.pane.id
         header = f" {title_text[: max(0, pad - 1)]}".ljust(pane_width - 1)
         body_width = max(1, pane_width - 2)
+        border_colour = resolved_role_colours.get("border", default_colour)
+        content_colour = (
+            resolved_role_colours.get("default")
+            or resolved_role_colours.get("primary-surface")
+            or next(iter(resolved_role_colours.values()), default_colour)
+        )
         wrapped_content = self._prepare_content_lines(
             content_lines=content_lines or [],
             pinned_lines=pinned_lines or [],
@@ -219,7 +233,7 @@ class PaneRuntime:
 
         lines: list[str] = []
         top = choice["top_left"] + (choice["top"] * max(0, pane_width - 2)) + choice["top_right"]
-        lines.append(top)
+        lines.append(colourize(top, fg_hex=border_colour, mode=terminal_colour_mode))
 
         for row in range(1, pane_height - 1):
             if row == 1:
@@ -229,10 +243,10 @@ class PaneRuntime:
                 content_index = row - 2
                 content = wrapped_content[content_index] if content_index < len(wrapped_content) else ""
                 row_text = choice["left"] + content[:body_width].ljust(body_width) + choice["right"]
-            lines.append(row_text)
+            lines.append(colourize(row_text, fg_hex=content_colour, mode=terminal_colour_mode))
 
         bottom = choice["bottom_left"] + (choice["bottom"] * max(0, pane_width - 2)) + choice["bottom_right"]
-        lines.append(bottom)
+        lines.append(colourize(bottom, fg_hex=border_colour, mode=terminal_colour_mode))
         return "\n".join(lines)
 
     @staticmethod
@@ -329,6 +343,7 @@ class PaneRuntime:
             "applied_border": self.applied_border,
             "resolved_border_glyphs": self.resolved_border_glyphs,
             "border_diagnostics": self.border_diagnostics,
+            "colour_diagnostics": self.colour_diagnostics,
         }
 
 

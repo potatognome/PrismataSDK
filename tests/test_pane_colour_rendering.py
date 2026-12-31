@@ -135,6 +135,29 @@ def test_pane_runtime_falls_back_when_registry_border_glyphs_are_invalid():
     assert any(item.startswith("glyph-multi-char:right") for item in runtime.border_diagnostics)
 
 
+def test_pane_runtime_render_frame_emits_ansi_in_ansi_mode():
+    pane = Pane(id="pane.main", title="Ansi Pane", size={"width": 16, "height": 6}, colour_roles=["default", "border"])
+    runtime = PaneRuntime(pane=pane)
+
+    frame = runtime.render_frame(
+        role_palette={"default": "#11aa22", "border": "#3344ee"},
+        terminal_colour_mode="ansi",
+    )
+
+    assert "\x1b[" in frame
+    assert "Ansi Pane" in frame
+
+
+def test_pane_runtime_tracks_missing_colour_role_diagnostics():
+    pane = Pane(id="pane.main", colour_roles=["default", "missing-role"])
+    runtime = PaneRuntime(pane=pane)
+
+    resolved = runtime.resolve_role_colours({"default": "#ffffff"}, default_colour="#000000")
+
+    assert resolved["missing-role"] == "#000000"
+    assert "colour-role-not-found:missing-role" in runtime.colour_diagnostics
+
+
 def test_pane_runtime_render_frame_wraps_and_scrolls_content():
     pane = Pane(id="pane.main", title="Scrollable", size={"width": 24, "height": 8}, border_pattern="single-line")
     runtime = PaneRuntime(pane=pane)

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import os
 import re
 import shutil
+import sys
 from typing import Callable, Any
 
 import yaml
@@ -14,6 +16,7 @@ from core.manifests import Manifest, ManifestLoader
 from ui.frameworks import UIFramework, UIFrameworkLoader, UIFrameworkRuntime
 from ui.menus import Menu, MenuLoader
 from ui.panes import Pane, PaneLoader, PaneRuntime
+from ui.terminal import detect_colour_mode
 
 
 @dataclass(slots=True)
@@ -115,6 +118,7 @@ class HelloUDIRuntimeEngine:
         self._reported_border_diagnostics: set[str] = set()
         self.chroma: ChromaSpec | None = None
         self.active_menu_pane: str = ""
+        self.terminal_colour_mode = detect_colour_mode(stream=sys.stdout, environ=os.environ)
         self.last_diagnostic: RuntimeDiagnostic | None = None
         self._load()
 
@@ -460,6 +464,7 @@ class HelloUDIRuntimeEngine:
                 height=pane_height,
                 content_lines=list(self.pane_histories.get(pane_udi, [])),
                 pinned_lines=pinned_lines,
+                terminal_colour_mode=self.terminal_colour_mode,
             ).splitlines()
             if pane_runtime.border_diagnostics:
                 for border_diagnostic in pane_runtime.border_diagnostics:
@@ -471,6 +476,19 @@ class HelloUDIRuntimeEngine:
                         RuntimeDiagnostic(
                             code="border-glyph-fallback",
                             message=f"Border glyph fallback applied: {border_diagnostic}",
+                            source_udi=pane_udi,
+                        )
+                    )
+            if pane_runtime.colour_diagnostics:
+                for colour_diagnostic in pane_runtime.colour_diagnostics:
+                    report_key = f"{pane_udi}:{colour_diagnostic}"
+                    if report_key in self._reported_border_diagnostics:
+                        continue
+                    self._reported_border_diagnostics.add(report_key)
+                    self._emit_diagnostic(
+                        RuntimeDiagnostic(
+                            code="colour-role-fallback",
+                            message=f"Colour role fallback applied: {colour_diagnostic}",
                             source_udi=pane_udi,
                         )
                     )

@@ -3,6 +3,7 @@
 from .frameworks import UIFramework, UIFrameworkRuntime, resolve_menu_target
 from .menus import Menu, MenuItem, route_menu
 from .panes import Pane, PaneRuntime
+from .terminal import colourize, detect_colour_mode
 
 __all__ = [
     "Pane",
@@ -13,4 +14,6 @@ __all__ = [
     "UIFrameworkRuntime",
     "resolve_menu_target",
     "route_menu",
+    "detect_colour_mode",
+    "colourize",
 ]
