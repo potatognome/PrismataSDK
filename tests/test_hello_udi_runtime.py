@@ -109,3 +109,24 @@ def test_hello_udi_engine_scrolls_to_latest_output():
     assert "Hello to" in rendered
     assert "capability.hello_udi" in rendered
     assert "1) Test LH Pane" in rendered
+
+
+def test_hello_udi_engine_accepts_canonical_inject_into_pane_field():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+
+    assert menu_item.inject_into_pane == "prismata.example.pane.lh_test"
+    assert menu_item.resolved_target_pane == "prismata.example.pane.lh_test"
+
+
+def test_hello_udi_engine_reports_structured_diagnostic_for_invalid_target_pane():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+    menu_item.inject_into_pane = "prismata.example.pane.unknown"
+
+    continue_running, message = engine.select("1")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[pane-not-in-framework]")
+    assert "Target pane is not part of the composed framework" in message

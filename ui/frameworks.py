@@ -11,6 +11,8 @@ class UIFramework:
     id: str
     kind: str = "ui-framework"
     panes: list[str] = field(default_factory=list)
+    menus: list[str] = field(default_factory=list)
+    pane_bindings: list[dict[str, str]] = field(default_factory=list)
     menu_routes: dict[str, str] = field(default_factory=dict)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -63,6 +65,8 @@ class UIFrameworkRuntime:
             "id": self.framework.id,
             "kind": self.framework.kind,
             "panes": self.panes or self.framework.panes,
+            "menus": self.framework.menus,
+            "pane_bindings": self.framework.pane_bindings,
             "menu_routes": self.menu_routes or self.framework.menu_routes,
             "metadata": self.framework.metadata,
             "layout": layout,
@@ -94,15 +98,45 @@ class UIFrameworkLoader:
         else:
             pane_ids = list(panes)
 
-        metadata = dict(payload.get("metadata", content))
-        menu_routes = dict(content.get("menu_routes", {}))
-        if not menu_routes and isinstance(content.get("menu"), str):
-            menu_routes = {content["menu"]: "slot:left"}
+        raw_menus = content.get("menus", [])
+        menus = [str(menu_id) for menu_id in raw_menus] if isinstance(raw_menus, list) else []
+        if not menus and isinstance(content.get("menu"), str):
+            menus = [str(content["menu"])]
+
+        raw_bindings = content.get("pane_bindings", [])
+        pane_bindings: list[dict[str, str]] = []
+        for binding in raw_bindings if isinstance(raw_bindings, list) else []:
+            if not isinstance(binding, dict):
+                continue
+            pane_id = binding.get("pane")
+            menu_id = binding.get("menu")
+            if isinstance(pane_id, str) and isinstance(menu_id, str):
+                pane_bindings.append({"pane": pane_id, "menu": menu_id})
+
+        metadata_source = payload.get("metadata")
+        metadata = dict(metadata_source) if isinstance(metadata_source, dict) else {}
+        if "pane_slots" not in metadata and isinstance(content.get("pane_slots"), dict):
+            metadata["pane_slots"] = dict(content["pane_slots"])
+        if "layout" not in metadata and isinstance(content.get("layout"), str):
+            metadata["layout"] = str(content["layout"])
+
+        menu_routes: dict[str, str] = {}
+        if pane_bindings:
+            for binding in pane_bindings:
+                menu_routes[binding["menu"]] = binding["pane"]
+        else:
+            raw_routes = content.get("menu_routes", {})
+            if isinstance(raw_routes, dict):
+                menu_routes = {str(menu_id): str(route) for menu_id, route in raw_routes.items()}
+            if not menu_routes and isinstance(content.get("menu"), str):
+                menu_routes = {str(content["menu"]): "slot:left"}
 
         return UIFramework(
             id=str(payload["id"]),
             kind=str(payload["kind"]),
             panes=[str(pane) for pane in pane_ids],
+            menus=menus,
+            pane_bindings=pane_bindings,
             menu_routes=menu_routes,
             metadata=metadata,
         )

@@ -8,9 +8,10 @@ from typing import Callable, Any
 
 import yaml
 
-from capabilities.registry import Capability
+from capabilities.registry import Capability, CapabilityRegistry, CapabilityResolver, CapabilityNotFoundError
 from core.chroma import ChromaLoader, ChromaSpec
-from ui.frameworks import UIFramework, UIFrameworkLoader
+from core.manifests import Manifest, ManifestLoader
+from ui.frameworks import UIFramework, UIFrameworkLoader, UIFrameworkRuntime
 from ui.menus import Menu, MenuLoader
 from ui.panes import Pane, PaneLoader, PaneRuntime
 
@@ -21,6 +22,22 @@ class RuntimeContext:
     related_objects: list[str] = field(default_factory=list)
     execution_path: list[str] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class RuntimeDiagnostic:
+    code: str
+    message: str
+    source_udi: str | None = None
+    path: str | None = None
+
+    def to_message(self) -> str:
+        details = [f"[{self.code}] {self.message}"]
+        if self.source_udi:
+            details.append(f"source_udi={self.source_udi}")
+        if self.path:
+            details.append(f"path={self.path}")
+        return " | ".join(details)
 
 
 class ContextGraphBuilder:
@@ -83,14 +100,19 @@ class HelloUDIRuntimeEngine:
 
     def __init__(self, sdk_root: str | Path | None = None) -> None:
         self.sdk_root = Path(sdk_root or Path(__file__).resolve().parents[1])
+        self.manifest: Manifest
         self.framework: UIFramework
+        self.framework_runtime: UIFrameworkRuntime
         self.panes: dict[str, Pane]
         self.menu: Menu
-        self.capability: Capability
+        self.capability_registry = CapabilityRegistry()
+        self.capability_handlers: dict[str, Callable[[RuntimeContext], str]] = {}
+        self.capability: Capability | None = None
         self.pane_states: dict[str, str] = {}
         self.pane_histories: dict[str, list[str]] = {}
         self.chroma: ChromaSpec | None = None
-        self.active_menu_pane: str = "prismata.example.pane.lh_test"
+        self.active_menu_pane: str = ""
+        self.last_diagnostic: RuntimeDiagnostic | None = None
         self._load()
 
     @staticmethod
@@ -100,37 +122,120 @@ class HelloUDIRuntimeEngine:
             raise TypeError(f"{path} must contain a YAML mapping")
         return payload
 
-    def _load(self) -> None:
-        framework_payload = self._load_yaml(
-            self.sdk_root / "examples" / "registry" / "ui_frameworks" / "two_pane.yaml"
-        )
-        self.framework = UIFrameworkLoader.load(framework_payload)
+    def _emit_diagnostic(self, diagnostic: RuntimeDiagnostic) -> str:
+        self.last_diagnostic = diagnostic
+        return diagnostic.to_message()
 
-        pane_paths = [
-            self.sdk_root / "examples" / "registry" / "panes" / "lh_test_pane.yaml",
-            self.sdk_root / "examples" / "registry" / "panes" / "rh_test_pane.yaml",
-        ]
+    def _resolve_examples_path(self, preferred: Path, legacy: Path | None = None) -> Path:
+        if preferred.exists():
+            return preferred
+        if legacy is not None and legacy.exists():
+            return legacy
+        return preferred
+
+    def _load_registry_objects(self) -> dict[str, dict[str, Any]]:
+        registry_root = self.sdk_root / "examples" / "registry"
+        payloads: dict[str, dict[str, Any]] = {}
+        for yaml_path in sorted(registry_root.rglob("*.yaml")):
+            payload = self._load_yaml(yaml_path)
+            object_udi = payload.get("udi")
+            object_id = payload.get("id")
+            if isinstance(object_udi, str):
+                payloads[object_udi] = payload
+            if isinstance(object_id, str):
+                payloads.setdefault(object_id, payload)
+        return payloads
+
+    def _register_capability_handlers(self) -> None:
+        self.capability_handlers = {
+            HelloUDICapability.UDI: HelloUDICapability.execute,
+        }
+
+    def _load_capabilities(self, manifest: Manifest) -> None:
+        self.capability_registry = CapabilityRegistry()
+        self.capability = None
+        capabilities_root = self.sdk_root / "examples" / "capabilities"
+        payload_by_udi: dict[str, Path] = {}
+        for capability_path in sorted(capabilities_root.rglob("*.yaml")):
+            payload = self._load_yaml(capability_path)
+            object_udi = payload.get("udi")
+            if isinstance(object_udi, str):
+                payload_by_udi[object_udi] = capability_path
+
+        for capability_udi in manifest.capabilities:
+            capability_path = payload_by_udi.get(capability_udi)
+            if capability_path is None:
+                raise ValueError(f"Capability file not found for manifest capability: {capability_udi}")
+            capability = Capability.load_from_file(capability_path)
+            self.capability_registry.register(capability)
+            if self.capability is None:
+                self.capability = capability
+
+        CapabilityResolver.resolve_manifest(manifest, self.capability_registry)
+
+    def _resolve_menu_udi(self, framework_payload: dict[str, Any], manifest: Manifest) -> str:
+        content = framework_payload.get("content", {})
+        if isinstance(content, dict):
+            if isinstance(content.get("menu"), str):
+                return str(content["menu"])
+            menus = content.get("menus")
+            if isinstance(menus, list):
+                for menu_udi in menus:
+                    if isinstance(menu_udi, str):
+                        return menu_udi
+
+        manifest_content = manifest.content if isinstance(manifest.content, dict) else {}
+        menu_udi = manifest_content.get("menu")
+        if isinstance(menu_udi, str):
+            return menu_udi
+
+        raise ValueError("Unable to resolve menu UDI from framework or manifest content")
+
+    def _load(self) -> None:
+        manifest_path = self.sdk_root / "examples" / "manifests" / "hello_udi" / "manifest.yaml"
+        self.manifest = ManifestLoader.load_from_file(manifest_path)
+
+        registry_payloads = self._load_registry_objects()
+        manifest_content = self.manifest.content if isinstance(self.manifest.content, dict) else {}
+        framework_ref = manifest_content.get("ui_framework") or manifest_content.get("framework")
+        if not isinstance(framework_ref, str):
+            raise ValueError("Manifest content must include 'ui_framework' (or compatibility key 'framework').")
+
+        if framework_ref not in registry_payloads:
+            raise ValueError(f"Framework reference not found in registry: {framework_ref}")
+        framework_payload = registry_payloads[framework_ref]
+        self.framework = UIFrameworkLoader.load(framework_payload)
+        self.framework_runtime = UIFrameworkRuntime(framework=self.framework, panes=self.framework.panes)
+
         self.panes = {}
-        for pane_path in pane_paths:
-            pane_payload = self._load_yaml(pane_path)
+        for pane_udi in self.framework.panes:
+            pane_payload = registry_payloads.get(pane_udi)
+            if pane_payload is None:
+                raise ValueError(f"Pane reference not found in registry: {pane_udi}")
             pane = PaneLoader.load(pane_payload)
             if pane.udi:
                 self.panes[pane.udi] = pane
 
-        menu_payload = self._load_yaml(
-            self.sdk_root / "examples" / "registry" / "menus" / "test_menu.yaml"
-        )
+        menu_udi = self._resolve_menu_udi(framework_payload, self.manifest)
+        menu_payload = registry_payloads.get(menu_udi)
+        if menu_payload is None:
+            raise ValueError(f"Menu reference not found in registry: {menu_udi}")
         self.menu = MenuLoader.load(menu_payload)
 
-        self.capability = Capability.load_from_file(
-            self.sdk_root / "examples" / "capabilities" / "hello_udi" / "hello_udi.yaml"
-        )
+        self._register_capability_handlers()
+        self._load_capabilities(self.manifest)
         self.pane_states = {pane_udi: "" for pane_udi in self.panes}
         self.pane_histories = {pane_udi: [] for pane_udi in self.panes}
         self.chroma = self._load_default_chroma()
         for pane in self.panes.values():
             if not pane.colour_roles:
                 pane.colour_roles = ["default", "primary-surface", "menu_surface", "border"]
+        self.active_menu_pane = str(
+            (framework_payload.get("content", {}) or {}).get("active_pane")
+            or next(iter(self.framework.panes), "")
+        )
+        if self.active_menu_pane not in self.panes and self.panes:
+            self.active_menu_pane = next(iter(self.panes))
 
     @staticmethod
     def _ansi_rgb_to_hex(value: str) -> str:
@@ -144,7 +249,9 @@ class HelloUDIRuntimeEngine:
 
     def _load_default_chroma(self) -> ChromaSpec:
         payload = self._load_yaml(
-            self.sdk_root / "examples" / "registry" / "colour-scheme.d" / "default.colour-scheme.object.yaml"
+            self._resolve_examples_path(
+                self.sdk_root / "examples" / "registry" / "colour-scheme.d" / "default.colour-scheme.object.yaml",
+            )
         )
         content = payload.get("content")
         role_mapping = content.get("roles") if isinstance(content, dict) else None
@@ -184,19 +291,86 @@ class HelloUDIRuntimeEngine:
         pane_height = max(12, total_height - 4)
         return left_width, right_width, pane_height
 
+    def _pane_widths_and_height(self, pane_count: int) -> tuple[list[int], int]:
+        if pane_count <= 0:
+            return [], 0
+        if pane_count == 2:
+            left_width, right_width, pane_height = self._terminal_layout()
+            return [left_width, right_width], pane_height
+
+        terminal_size = shutil.get_terminal_size((120, 40))
+        total_width = max(60, terminal_size.columns)
+        total_height = max(18, terminal_size.lines)
+        pane_height = max(12, total_height - 4)
+        gap = 2
+        total_gap = gap * (pane_count - 1)
+        usable = max(pane_count, total_width - total_gap)
+        base_width = usable // pane_count
+        widths = [base_width for _ in range(pane_count)]
+        remainder = usable - (base_width * pane_count)
+        for index in range(remainder):
+            widths[index] += 1
+        return widths, pane_height
+
     def select(self, key: str) -> tuple[bool, str | None]:
         if key == "0":
             return False, None
 
         menu_item = next((item for item in self.menu.items if item.id == key), None)
         if menu_item is None:
-            message = f"Unknown menu selection: {key}"
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="unknown-menu-selection",
+                    message=f"Unknown menu selection: {key}",
+                    source_udi=self.menu.id,
+                )
+            )
             self._append_pane_output(self.active_menu_pane, message)
             return True, message
         if menu_item.action == "quit":
             return False, None
-        if menu_item.action != "execute_capability" or not menu_item.capability or not menu_item.target_pane:
-            message = f"Menu item {key} is not executable"
+        target_pane = menu_item.resolved_target_pane
+        if menu_item.action != "execute_capability" or not menu_item.capability or not target_pane:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="menu-item-not-executable",
+                    message=f"Menu item {key} is not executable",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_menu_pane, message)
+            return True, message
+        if target_pane not in self.panes:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="pane-not-in-framework",
+                    message=f"Target pane is not part of the composed framework: {target_pane}",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_menu_pane, message)
+            return True, message
+        try:
+            resolved_capability = self.capability_registry.resolve(menu_item.capability)
+        except CapabilityNotFoundError:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="capability-not-found",
+                    message=f"Capability not found: {menu_item.capability}",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_menu_pane, message)
+            return True, message
+        capability_handler = self.capability_handlers.get(str(resolved_capability.udi or resolved_capability.name))
+        if capability_handler is None:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="capability-handler-not-registered",
+                    message=f"No runtime handler registered for capability: {menu_item.capability}",
+                    source_udi=menu_item.udi,
+                )
+            )
             self._append_pane_output(self.active_menu_pane, message)
             return True, message
 
@@ -204,56 +378,46 @@ class HelloUDIRuntimeEngine:
             initiating_object=menu_item.udi or f"prismata.example.menu_item.test_{key}",
             menu_item_udi=menu_item.udi or f"prismata.example.menu_item.test_{key}",
             menu_udi=self.menu.id,
-            pane_udi=menu_item.target_pane,
+            pane_udi=target_pane,
             framework_udi=self.framework.id,
-            capability_udi=menu_item.capability,
+            capability_udi=str(resolved_capability.udi or resolved_capability.name),
         )
-        output = HelloUDICapability.execute(context)
+        output = capability_handler(context)
         self.pane_states = PaneOutputInjector.inject(
             self.pane_states,
-            menu_item.target_pane,
+            target_pane,
             output,
         )
-        self._append_pane_output(menu_item.target_pane, output)
-        self.active_menu_pane = menu_item.target_pane
+        self._append_pane_output(target_pane, output)
+        self.active_menu_pane = target_pane
         return True, output
 
     def render(self) -> str:
-        left_udi = "prismata.example.pane.lh_test"
-        right_udi = "prismata.example.pane.rh_test"
-        left_pane = PaneRuntime(self.panes[left_udi])
-        right_pane = PaneRuntime(self.panes[right_udi])
-        left_width, right_width, pane_height = self._terminal_layout()
-
-        left_content = list(self.pane_histories.get(left_udi, []))
-        right_content = list(self.pane_histories.get(right_udi, []))
-        left_menu_lines: list[str] = []
-        right_menu_lines: list[str] = []
+        pane_order = [pane_udi for pane_udi in self.framework.panes if pane_udi in self.panes]
+        if not pane_order:
+            pane_order = list(self.panes.keys())
+        pane_widths, pane_height = self._pane_widths_and_height(len(pane_order))
         menu_lines = self._menu_lines()
-        if self.active_menu_pane == left_udi:
-            left_menu_lines = menu_lines
-        else:
-            right_menu_lines = menu_lines
-
-        left_pane.pane.size = {"width": left_width, "height": pane_height}
-        right_pane.pane.size = {"width": right_width, "height": pane_height}
+        rendered_columns: list[list[str]] = []
         chroma_payload = self.chroma if self.chroma is not None else {"id": "default", "palette": {}}
-        left_lines = left_pane.render_frame(
-            chroma=chroma_payload,
-            width=left_width,
-            height=pane_height,
-            content_lines=left_content,
-            pinned_lines=left_menu_lines,
-        ).splitlines()
-        right_lines = right_pane.render_frame(
-            chroma=chroma_payload,
-            width=right_width,
-            height=pane_height,
-            content_lines=right_content,
-            pinned_lines=right_menu_lines,
-        ).splitlines()
+        for index, pane_udi in enumerate(pane_order):
+            pane_width = pane_widths[index] if index < len(pane_widths) else pane_widths[-1]
+            pane_runtime = PaneRuntime(self.panes[pane_udi])
+            pane_runtime.pane.size = {"width": pane_width, "height": pane_height}
+            pinned_lines = menu_lines if pane_udi == self.active_menu_pane else []
+            pane_lines = pane_runtime.render_frame(
+                chroma=chroma_payload,
+                width=pane_width,
+                height=pane_height,
+                content_lines=list(self.pane_histories.get(pane_udi, [])),
+                pinned_lines=pinned_lines,
+            ).splitlines()
+            rendered_columns.append(pane_lines)
 
-        return "\n".join(left + "  " + right for left, right in zip(left_lines, right_lines))
+        if not rendered_columns:
+            return ""
+        row_count = min(len(column) for column in rendered_columns)
+        return "\n".join("  ".join(column[row] for column in rendered_columns) for row in range(row_count))
 
     def run(
         self,

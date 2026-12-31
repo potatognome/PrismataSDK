@@ -86,6 +86,10 @@ class CapabilityRegistry:
     def register(self, capability: Capability) -> Capability:
         if capability.name in self._capabilities:
             raise ValueError(f"Capability already registered: {capability.name}")
+        if capability.udi:
+            for existing in self._capabilities.values():
+                if existing.udi == capability.udi:
+                    raise ValueError(f"Capability UDI already registered: {capability.udi}")
         self._capabilities[capability.name] = capability
         return capability
 

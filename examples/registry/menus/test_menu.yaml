@@ -19,14 +19,14 @@ content:
       name: "Test LH Pane"
       action: execute_capability
       capability: prismata.example.capability.hello_udi
-      target_pane: prismata.example.pane.lh_test
+      inject_into_pane: prismata.example.pane.lh_test
 
     - udi: prismata.example.menu_item.test_rh
       key: "2"
       name: "Test RH Pane"
       action: execute_capability
       capability: prismata.example.capability.hello_udi
-      target_pane: prismata.example.pane.rh_test
+      inject_into_pane: prismata.example.pane.rh_test
 
     - udi: prismata.example.menu_item.quit
       key: "0"

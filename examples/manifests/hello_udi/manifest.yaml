@@ -21,6 +21,8 @@ notes:
   - "M2 Manifest System MVP"
 content:
   module_udi: prismata.example.module.hello_udi
+  ui_framework: prismata.example.ui_framework.two_pane
+  menu: prismata.example.menu.test_menu
   dependencies: []
   capabilities:
     - udi: prismata.example.capability.hello_udi
