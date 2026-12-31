@@ -110,6 +110,9 @@ class HelloUDIRuntimeEngine:
         self.capability: Capability | None = None
         self.pane_states: dict[str, str] = {}
         self.pane_histories: dict[str, list[str]] = {}
+        self.registry_payloads: dict[str, dict[str, Any]] = {}
+        self.border_payloads: dict[str, dict[str, Any]] = {}
+        self._reported_border_diagnostics: set[str] = set()
         self.chroma: ChromaSpec | None = None
         self.active_menu_pane: str = ""
         self.last_diagnostic: RuntimeDiagnostic | None = None
@@ -145,6 +148,48 @@ class HelloUDIRuntimeEngine:
             if isinstance(object_id, str):
                 payloads.setdefault(object_id, payload)
         return payloads
+
+    def _index_border_payloads(self, payloads: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        borders: dict[str, dict[str, Any]] = {}
+        for key, payload in payloads.items():
+            if not isinstance(payload, dict):
+                continue
+            if payload.get("kind") != "border-pattern":
+                continue
+            if isinstance(key, str):
+                borders[key] = payload
+            object_id = payload.get("id")
+            object_udi = payload.get("udi")
+            if isinstance(object_id, str):
+                borders[object_id] = payload
+            if isinstance(object_udi, str):
+                borders[object_udi] = payload
+        return borders
+
+    def _resolve_border_payload(self, pane_udi: str, pane: Pane) -> dict[str, Any]:
+        border_ref = pane.border_pattern
+        if not border_ref:
+            border_ref = str((self.framework.metadata or {}).get("border_pattern") or "single-line")
+
+        payload = self.border_payloads.get(border_ref)
+        if payload is not None:
+            return payload
+
+        report_key = f"missing:{pane_udi}:{border_ref}"
+        if report_key not in self._reported_border_diagnostics:
+            self._reported_border_diagnostics.add(report_key)
+            self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="border-reference-not-found",
+                    message=f"Border pattern reference not found: {border_ref}. Falling back to single-line.",
+                    source_udi=pane_udi,
+                )
+            )
+
+        fallback = self.border_payloads.get("single-line")
+        if fallback is not None:
+            return fallback
+        return {"id": "single-line", "style": "single-line"}
 
     def _register_capability_handlers(self) -> None:
         self.capability_handlers = {
@@ -196,6 +241,8 @@ class HelloUDIRuntimeEngine:
         self.manifest = ManifestLoader.load_from_file(manifest_path)
 
         registry_payloads = self._load_registry_objects()
+        self.registry_payloads = registry_payloads
+        self.border_payloads = self._index_border_payloads(registry_payloads)
         manifest_content = self.manifest.content if isinstance(self.manifest.content, dict) else {}
         framework_ref = manifest_content.get("ui_framework") or manifest_content.get("framework")
         if not isinstance(framework_ref, str):
@@ -405,13 +452,28 @@ class HelloUDIRuntimeEngine:
             pane_runtime = PaneRuntime(self.panes[pane_udi])
             pane_runtime.pane.size = {"width": pane_width, "height": pane_height}
             pinned_lines = menu_lines if pane_udi == self.active_menu_pane else []
+            border_payload = self._resolve_border_payload(pane_udi, pane_runtime.pane)
             pane_lines = pane_runtime.render_frame(
                 chroma=chroma_payload,
+                border=border_payload,
                 width=pane_width,
                 height=pane_height,
                 content_lines=list(self.pane_histories.get(pane_udi, [])),
                 pinned_lines=pinned_lines,
             ).splitlines()
+            if pane_runtime.border_diagnostics:
+                for border_diagnostic in pane_runtime.border_diagnostics:
+                    report_key = f"{pane_udi}:{border_diagnostic}"
+                    if report_key in self._reported_border_diagnostics:
+                        continue
+                    self._reported_border_diagnostics.add(report_key)
+                    self._emit_diagnostic(
+                        RuntimeDiagnostic(
+                            code="border-glyph-fallback",
+                            message=f"Border glyph fallback applied: {border_diagnostic}",
+                            source_udi=pane_udi,
+                        )
+                    )
             rendered_columns.append(pane_lines)
 
         if not rendered_columns:

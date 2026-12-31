@@ -34,6 +34,19 @@ class PaneRuntime:
     resolved_role_colours: dict[str, str] = field(default_factory=dict)
     applied_chroma: dict[str, dict[str, str]] = field(default_factory=dict)
     applied_border: dict[str, str] = field(default_factory=dict)
+    resolved_border_glyphs: dict[str, str] = field(default_factory=dict)
+    border_diagnostics: list[str] = field(default_factory=list)
+
+    _GLYPH_KEYS = (
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "top_left",
+        "top_right",
+        "bottom_left",
+        "bottom_right",
+    )
 
     def resolve_role_colours(self, role_palette: dict[str, str], default_colour: str = "#000000") -> dict[str, str]:
         resolved = apply_role_palette(self.pane, role_palette, default_colour=default_colour)
@@ -62,10 +75,19 @@ class PaneRuntime:
     def apply_border(self, border: BorderSpec | dict[str, Any]) -> dict[str, Any]:
         if isinstance(border, dict):
             name = str(border.get("name") or border.get("id") or "default")
-            style = str(border.get("style") or border.get("pattern") or "single-line")
+            style = str(border.get("style") or border.get("pattern") or border.get("id") or "single-line")
+            raw_glyphs = border.get("glyphs")
+            if not isinstance(raw_glyphs, dict):
+                content = border.get("content")
+                raw_glyphs = content.get("glyphs") if isinstance(content, dict) else None
         else:
             name = str(getattr(border, "name", getattr(border, "id", "default")))
             style = str(getattr(border, "style", getattr(border, "pattern", "single-line")))
+            raw_glyphs = getattr(border, "glyphs", None)
+
+        normalized_glyphs, diagnostics = self._normalize_glyphs(raw_glyphs, style)
+        self.resolved_border_glyphs = normalized_glyphs
+        self.border_diagnostics = diagnostics
 
         self.applied_border[name] = style
         self.pane.border_pattern = style
@@ -78,9 +100,77 @@ class PaneRuntime:
             "border_pattern": style,
             "border_role": self.pane.border_role,
             "applied_border": self.applied_border,
+            "border_diagnostics": self.border_diagnostics,
             "resolved_role_colours": self.resolved_role_colours,
             "applied_chroma": self.applied_chroma,
         }
+
+    @classmethod
+    def _default_unicode_glyphs(cls, style: str) -> dict[str, str]:
+        if style == "double-line":
+            return {
+                "top": "═",
+                "bottom": "═",
+                "left": "║",
+                "right": "║",
+                "top_left": "╔",
+                "top_right": "╗",
+                "bottom_left": "╚",
+                "bottom_right": "╝",
+            }
+        return {
+            "top": "─",
+            "bottom": "─",
+            "left": "│",
+            "right": "│",
+            "top_left": "┌",
+            "top_right": "┐",
+            "bottom_left": "└",
+            "bottom_right": "┘",
+        }
+
+    @classmethod
+    def _default_ascii_glyphs(cls) -> dict[str, str]:
+        return {
+            "top": "-",
+            "bottom": "-",
+            "left": "|",
+            "right": "|",
+            "top_left": "+",
+            "top_right": "+",
+            "bottom_left": "+",
+            "bottom_right": "+",
+        }
+
+    @classmethod
+    def _normalize_glyphs(cls, raw_glyphs: Any, style: str) -> tuple[dict[str, str], list[str]]:
+        base = cls._default_unicode_glyphs(style)
+        diagnostics: list[str] = []
+        if not isinstance(raw_glyphs, dict):
+            return base, diagnostics
+
+        normalized = dict(base)
+        for key in cls._GLYPH_KEYS:
+            value = raw_glyphs.get(key)
+            if not isinstance(value, str) or not value:
+                diagnostics.append(f"glyph-missing:{key}")
+                continue
+            if value.startswith("\\u") and len(value) == 6:
+                try:
+                    value = value.encode("ascii").decode("unicode_escape")
+                except UnicodeDecodeError:
+                    diagnostics.append(f"glyph-invalid-escape:{key}")
+                    continue
+            if len(value) != 1:
+                diagnostics.append(f"glyph-multi-char:{key}")
+                continue
+            glyph = value[0]
+            if ord(glyph) < 32:
+                diagnostics.append(f"glyph-non-printable:{key}")
+                continue
+            normalized[key] = glyph
+
+        return normalized, diagnostics
 
     def render_frame(
         self,
@@ -113,25 +203,7 @@ class PaneRuntime:
         pane_height = int(height or size.get("height", 12))
 
         border_pattern = str(self.pane.border_pattern or self.pane.border_role or "single-line")
-        glyphs = {
-            "single-line": {
-                "top_left": "+",
-                "top_right": "+",
-                "bottom_left": "+",
-                "bottom_right": "+",
-                "horizontal": "-",
-                "vertical": "|",
-            },
-            "double-line": {
-                "top_left": "+",
-                "top_right": "+",
-                "bottom_left": "+",
-                "bottom_right": "+",
-                "horizontal": "=",
-                "vertical": "|",
-            },
-        }
-        choice = glyphs.get(border_pattern, glyphs["single-line"])
+        choice = self.resolved_border_glyphs or self._default_unicode_glyphs(border_pattern)
         pad = max(0, pane_width - 2)
         title_text = self.pane.title or self.pane.id
         header = f" {title_text[: max(0, pad - 1)]}".ljust(pane_width - 1)
@@ -146,20 +218,20 @@ class PaneRuntime:
         )
 
         lines: list[str] = []
-        top = choice["top_left"] + (choice["horizontal"] * max(0, pane_width - 2)) + choice["top_right"]
+        top = choice["top_left"] + (choice["top"] * max(0, pane_width - 2)) + choice["top_right"]
         lines.append(top)
 
         for row in range(1, pane_height - 1):
             if row == 1:
                 content = header[:body_width]
-                row_text = choice["vertical"] + content.ljust(body_width) + choice["vertical"]
+                row_text = choice["left"] + content.ljust(body_width) + choice["right"]
             else:
                 content_index = row - 2
                 content = wrapped_content[content_index] if content_index < len(wrapped_content) else ""
-                row_text = choice["vertical"] + content[:body_width].ljust(body_width) + choice["vertical"]
+                row_text = choice["left"] + content[:body_width].ljust(body_width) + choice["right"]
             lines.append(row_text)
 
-        bottom = choice["bottom_left"] + (choice["horizontal"] * max(0, pane_width - 2)) + choice["bottom_right"]
+        bottom = choice["bottom_left"] + (choice["bottom"] * max(0, pane_width - 2)) + choice["bottom_right"]
         lines.append(bottom)
         return "\n".join(lines)
 
@@ -255,6 +327,8 @@ class PaneRuntime:
             "resolved_role_colours": resolved_role_colours,
             "applied_chroma": self.applied_chroma,
             "applied_border": self.applied_border,
+            "resolved_border_glyphs": self.resolved_border_glyphs,
+            "border_diagnostics": self.border_diagnostics,
         }
 
 
