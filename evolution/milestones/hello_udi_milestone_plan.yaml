@@ -226,7 +226,7 @@ content:
       deliverables:
         - type: manifest
           path: examples/manifests/hello_udi/manifest.yaml
-          ref_udi: prismata.example.manifest.hello_udi
+          udi-ref: prismata.example.manifest.hello_udi
           schema_reference: prismata.core.schema.manifest
           content_requirements:
             - module_udi: prismata.example.module.hello_udi
@@ -267,7 +267,7 @@ content:
       deliverables:
         - type: capability
           path: examples/capabilities/hello_udi/hello_udi.yaml
-          ref_udi: prismata.example.capability.hello_udi
+          udi-ref: prismata.example.capability.hello_udi
           schema_reference: prismata.core.schema.capability
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
@@ -311,7 +311,7 @@ content:
       deliverables:
         - type: ui_framework
           path: examples/registry/ui_frameworks/two_pane.yaml
-          ref_udi: prismata.example.ui_framework.two_pane
+          udi-ref: prismata.example.ui_framework.two_pane
           schema_reference: prismata.core.schema.ui-framework
           content_requirements:
             - framework_name: Two Pane Layout
@@ -354,7 +354,7 @@ content:
       deliverables:
         - type: pane
           path: examples/registry/panes/lh_test_pane.yaml
-          ref_udi: prismata.example.pane.lh_test
+          udi-ref: prismata.example.pane.lh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Left Pane Test
@@ -363,7 +363,7 @@ content:
             - padding: standard
         - type: pane
           path: examples/registry/panes/rh_test_pane.yaml
-          ref_udi: prismata.example.pane.rh_test
+          udi-ref: prismata.example.pane.rh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Right Pane Test
@@ -405,7 +405,7 @@ content:
       deliverables:
         - type: menu
           path: examples/registry/menus/test_menu.yaml
-          ref_udi: prismata.example.menu.test_menu
+          udi-ref: prismata.example.menu.test_menu
           schema_reference: prismata.core.schema.menu
           content_requirements:
             - menu_name: Test Menu
@@ -420,21 +420,21 @@ content:
                   label: "0) Quit"
                   order: 0
         - type: menu_item
-          ref_udi: prismata.example.menu_item.test_lh
+          udi-ref: prismata.example.menu_item.test_lh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - target_pane_udi: prismata.example.pane.lh_test
             - action_type: execute_capability
         - type: menu_item
-          ref_udi: prismata.example.menu_item.test_rh
+          udi-ref: prismata.example.menu_item.test_rh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - target_pane_udi: prismata.example.pane.rh_test
             - action_type: execute_capability
         - type: menu_item
-          ref_udi: prismata.example.menu_item.quit
+          udi-ref: prismata.example.menu_item.quit
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - action_type: quit
@@ -520,7 +520,7 @@ content:
       
       deliverables:
         - type: capability
-          ref_udi: prismata.example.capability.hello_udi
+          udi-ref: prismata.example.capability.hello_udi
           implementation: |
             Given runtime context with related_objects[]:
             
@@ -738,3 +738,4 @@ content:
     - Add tenant override loading and resolution as a later SDK milestone
     - Add CLI commands for validate, build, preview, list, and inspect
     - Complete app migrations for Vile, Vise, and Universe separately
+
