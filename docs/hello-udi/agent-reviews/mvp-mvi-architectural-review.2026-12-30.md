@@ -1,5 +1,14 @@
 # Hello-UDI MVP/MVI Architectural Review and Improvement Proposal
 
+udi: prismatasdk.hello-udi.reviews.2026-12-30
+version: 1.0.1
+source:
+  created-by: Principal
+  created-date: 2026-12-30
+  last-modified-by: Principal
+  last-modified-date: 2026-12-31
+  path: docs/hello-udi/agent-reviews/mvp-mvi-architectural-review.2026-12-30.md
+
 ## Scope
 
 This review evaluates the existing Hello-UDI implementation and proposes targeted improvements that strengthen its role as the reference implementation for the Prismata MVP/MVI architecture.

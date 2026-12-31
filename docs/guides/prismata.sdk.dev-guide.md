@@ -1,6 +1,13 @@
 # PrismataSDK Developer Guide
 
-Last Updated: 2026-12-14
+udi: prismata.meta.dev-guides.prismatasdk
+version: 1.0.1
+source:
+  created-by: Principal
+  created-date: 2026-12-14
+  last-modified-by: Principal
+  last-modified-date: 2026-12-31
+  path: docs/hello-udi/mvp.checklist.md
 
 ## Purpose
 

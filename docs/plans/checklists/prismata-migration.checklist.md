@@ -1,6 +1,17 @@
 # PrismataSDK Migration Checklist
 
-This checklist tracks the execution status of the PrismataSDK migration against the authoritative migration plan in `.github/PrismataSDK-migration-plan.md`. Items marked complete are verified against working scaffolding or tests. Items marked incomplete are still open migration work.
+udi: prismata.meta.checklist.prismata-migration
+version: 1.0.1
+source:
+  created-by: Copilot
+  created-date: 2026-12-14
+  last-modified-by: Principal
+  last-modified-date: 2026-12-31
+  path: docs/plans/checklists/prismata-migration.checklist.md
+
+## Purpose
+
+This checklist tracks the execution status of the PrismataSDK migration against the authoritative migration plan in `docs/plans/prismata-migration.plan.md`. Items marked complete are verified against working scaffolding or tests. Items marked incomplete are still open migration work.
 
 ## Completed
 
@@ -52,14 +63,13 @@ This checklist tracks the execution status of the PrismataSDK migration against 
 ## Execution Notes
 
 - Repository instruction index: `.github/copilot-instructions.d/index.md`
-- Architectural authority: sibling PrismataCore `evolution/kadd/`
+- Architectural authority: *sibling* **PrismataCore** `evolution/kadd/`
 - Developer guide: `docs/guides/prismata.sdk.dev-guide.md`
-- Hello_UDI plan: `docs/plans/hello_udi_milestone_plan.yaml`
-
-- Source of truth: `.github/PrismataSDK-migration-plan.md`
+- Hello_UDI plan: `evolution/milestones/hello-udi.milestone-plan.yaml`
+- Source of truth: `docs/plans/prismata-migration.plan.md`
 - Execution tracker: this checklist should be updated as each migration phase is completed.
-- Canonical schema source: `/PrismataCore/canonical`
-- Example reference source: `/PrismataSDK/examples/registry`
+- Canonical schema source: *sibling* **PrismataCore** `canonical/core.schemas`
+- Example reference source: `examples/registry`
 - UI-first gate: framework loader + pane resolution + menu routing must remain complete and validated before chroma/border/ANSI work proceeds.
 - Breaking changes remain acceptable and expected until migration is complete.
 - Wrapped archive status: 791 artifacts inventoried, 505 review candidates staged, 286 ArchiveOnly workspace/runtime artifacts retained as quarantine-only report entries, 313 compatibility gaps open, and zero invalid or missing wrapped sources.

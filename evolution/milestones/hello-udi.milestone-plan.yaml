@@ -1,21 +1,17 @@
----
-# Hello_UDI Milestone Development Plan
-# CMF-Enveloped Planning Document
-# PrismataCore + PrismataSDK Collaborative Milestone Plan
-
 id: prismata.core.document.hello-udi-milestone-plan
 udi: prismata.core.document.hello-udi-milestone-plan
 kind: milestone-plan
-version: 1.0.0
+version: 1.0.1
 tenant: null
 
 source:
   origin: internal
   repository: potatognome/PrismataCore
   branch: main
-  created_at: 2026-11-16T20:04:19Z
-  created_by: copilot
-  last_modified_at: 2026-11-21T18:10:15-05:00
+  created-date: 2026-11-16
+  created-by: copilot
+  last-modified-date: 2026-12-31
+  last-modified-by: Principal
 
 metadata:
   name: Hello_UDI Milestone Development Plan
