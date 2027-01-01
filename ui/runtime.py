@@ -87,6 +87,16 @@ class HelloUDICapability:
         return "\n".join(greetings)
 
 
+class HelloUDIQuitCapability:
+    """Control capability for schema-aligned quit behavior."""
+
+    UDI = "prismata.example.capability.hello_udi_quit"
+
+    @staticmethod
+    def execute(context: RuntimeContext) -> str:
+        return "quit"
+
+
 class PaneOutputInjector:
     """Route functional capability output to a target pane."""
 
@@ -173,6 +183,7 @@ class HelloUDIRuntimeEngine:
     def _register_capability_handlers(self) -> None:
         self.capability_handlers = {
             HelloUDICapability.UDI: HelloUDICapability.execute,
+            HelloUDIQuitCapability.UDI: HelloUDIQuitCapability.execute,
         }
 
     def _load_capabilities(self, manifest: Manifest) -> None:
@@ -384,10 +395,8 @@ class HelloUDIRuntimeEngine:
             )
             self._append_pane_output(self.active_pane, message)
             return True, message
-        if menu_item.action == "quit":
-            return False, None
         target_pane = menu_item.resolved_target_pane
-        if menu_item.action != "execute_capability" or not menu_item.capability or not target_pane:
+        if not menu_item.capability:
             message = self._emit_diagnostic(
                 RuntimeDiagnostic(
                     code="menu-item-not-executable",
@@ -397,7 +406,17 @@ class HelloUDIRuntimeEngine:
             )
             self._append_pane_output(self.active_pane, message)
             return True, message
-        if target_pane not in self.panes:
+        if menu_item.action == "execute_capability" and not target_pane:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="menu-item-not-executable",
+                    message=f"Menu item {key} is not executable",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_pane, message)
+            return True, message
+        if menu_item.action == "execute_capability" and target_pane not in self.panes:
             message = self._emit_diagnostic(
                 RuntimeDiagnostic(
                     code="pane-not-in-framework",
@@ -430,6 +449,18 @@ class HelloUDIRuntimeEngine:
             )
             self._append_pane_output(self.active_pane, message)
             return True, message
+        if menu_item.action == "quit":
+            capability_handler(
+                ContextGraphBuilder.build(
+                    initiating_object=menu_item.udi or f"prismata.example.menu_item.test_{key}",
+                    menu_item_udi=menu_item.udi or f"prismata.example.menu_item.test_{key}",
+                    menu_udi=self.menu.id,
+                    pane_udi=self.active_pane,
+                    framework_udi=self.framework.id,
+                    capability_udi=str(resolved_capability.udi or resolved_capability.name),
+                )
+            )
+            return False, None
 
         context = ContextGraphBuilder.build(
             initiating_object=menu_item.udi or f"prismata.example.menu_item.test_{key}",
@@ -490,9 +521,26 @@ class HelloUDIRuntimeEngine:
             self.pane_regions[pane_udi] = {"x": current_x, "y": 0, "width": pane_width, "height": pane_height}
             current_x += pane_width + 2
             pinned_lines = list(menu_lines) if pane_udi == menu_owner_pane else []
+            top_padding_lines = 1
             if pane_udi == self.active_input_target:
                 pinned_lines.append("Selection: ")
-                input_y = min(max(2, 1 + len(pinned_lines)), max(2, pane_height - 2))
+                prepared_pinned = PaneRuntime._prepare_content_lines(
+                    content_lines=[],
+                    pinned_lines=pinned_lines,
+                    width=max(1, pane_width - 2),
+                    top_padding_lines=top_padding_lines,
+                    visible_rows=max(0, pane_height - 3),
+                    scroll_to_end=True,
+                )
+                selection_index = next(
+                    (
+                        line_index
+                        for line_index in range(len(prepared_pinned) - 1, -1, -1)
+                        if prepared_pinned[line_index].startswith("Selection:")
+                    ),
+                    len(prepared_pinned) - 1,
+                )
+                input_y = min(max(2, 2 + max(0, selection_index)), max(2, pane_height - 2))
                 self.input_regions[pane_udi] = self.resolve_local_region(
                     pane_udi,
                     x=1,
@@ -508,6 +556,7 @@ class HelloUDIRuntimeEngine:
                 height=pane_height,
                 content_lines=list(self.pane_histories.get(pane_udi, [])),
                 pinned_lines=pinned_lines,
+                top_padding_lines=top_padding_lines,
                 terminal_colour_mode=self.terminal_colour_mode,
             ).splitlines()
             if pane_runtime.border_diagnostics:

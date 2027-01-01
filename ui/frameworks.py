@@ -107,12 +107,22 @@ class UIFrameworkLoader:
 
         raw_bindings = content.get("pane_bindings", [])
         pane_bindings: list[dict[str, str]] = []
+        seen_bound_menus: set[str] = set()
+        pane_set = {str(pane) for pane in pane_ids}
+        menu_set = set(menus)
         for binding in raw_bindings if isinstance(raw_bindings, list) else []:
             if not isinstance(binding, dict):
                 continue
             pane_id = binding.get("pane")
             menu_id = binding.get("menu")
             if isinstance(pane_id, str) and isinstance(menu_id, str):
+                if pane_set and pane_id not in pane_set:
+                    raise ValueError(f"pane_bindings references unknown pane: {pane_id}")
+                if menu_set and menu_id not in menu_set:
+                    raise ValueError(f"pane_bindings references unknown menu: {menu_id}")
+                if menu_id in seen_bound_menus:
+                    raise ValueError(f"pane_bindings includes duplicate menu binding: {menu_id}")
+                seen_bound_menus.add(menu_id)
                 pane_bindings.append({"pane": pane_id, "menu": menu_id})
 
         metadata_source = payload.get("metadata")

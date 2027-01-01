@@ -85,6 +85,29 @@ def test_hello_udi_engine_routes_left_right_and_quit():
     assert quit_output is None
 
 
+def test_hello_udi_engine_requires_quit_capability_resolution():
+    engine = HelloUDIRuntimeEngine()
+    quit_item = next(item for item in engine.menu.items if item.id == "0")
+    quit_item.capability = "prismata.example.capability.missing"
+
+    continue_running, message = engine.select("0")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[capability-not-found]")
+
+
+def test_hello_udi_engine_requires_quit_capability_handler():
+    engine = HelloUDIRuntimeEngine()
+    engine.capability_handlers.pop("prismata.example.capability.hello_udi_quit", None)
+
+    continue_running, message = engine.select("0")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[capability-handler-not-registered]")
+
+
 def test_hello_udi_engine_keeps_menu_in_bound_pane():
     engine = HelloUDIRuntimeEngine()
     engine._terminal_layout = lambda: (36, 36, 14)
@@ -210,6 +233,7 @@ def test_hello_udi_engine_tracks_pane_regions_on_render():
     assert engine.pane_regions["prismata.example.pane.lh_test"]["x"] == 0
     assert engine.pane_regions["prismata.example.pane.rh_test"]["x"] == 32
     assert engine.input_regions["prismata.example.pane.lh_test"]["x"] == 1
+    assert engine.input_regions["prismata.example.pane.lh_test"]["y"] == 7
 
 
 def test_hello_udi_engine_resolves_pane_local_input_region():

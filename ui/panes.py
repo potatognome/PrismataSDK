@@ -52,11 +52,10 @@ class PaneRuntime:
 
     def resolve_role_colours(self, role_palette: dict[str, str], default_colour: str = "#000000") -> dict[str, str]:
         resolved = apply_role_palette(self.pane, role_palette, default_colour=default_colour)
-        self.colour_diagnostics = [
-            f"colour-role-not-found:{role}"
-            for role in self.pane.colour_roles
-            if role not in role_palette
-        ]
+        tracked_roles = list(self.pane.colour_roles)
+        if self.pane.border_role and self.pane.border_role not in tracked_roles:
+            tracked_roles.append(self.pane.border_role)
+        self.colour_diagnostics = [f"colour-role-not-found:{role}" for role in tracked_roles if role not in role_palette]
         self.resolved_role_colours = resolved
         return resolved
 
@@ -216,7 +215,8 @@ class PaneRuntime:
         title_text = self.pane.title or self.pane.id
         header = f" {title_text[: max(0, pad - 1)]}".ljust(pane_width - 1)
         body_width = max(1, pane_width - 2)
-        border_colour = resolved_role_colours.get("border", default_colour)
+        border_role = str(self.pane.border_role or "border")
+        border_colour = resolved_role_colours.get(border_role, default_colour)
         content_colour = (
             resolved_role_colours.get("default")
             or resolved_role_colours.get("primary-surface")
@@ -348,7 +348,10 @@ class PaneRuntime:
 
 
 def apply_role_palette(pane: Pane, role_palette: dict[str, str], default_colour: str = "#000000") -> dict[str, str]:
-    return {role: role_palette.get(role, default_colour) for role in pane.colour_roles}
+    roles = list(pane.colour_roles)
+    if pane.border_role and pane.border_role not in roles:
+        roles.append(pane.border_role)
+    return {role: role_palette.get(role, default_colour) for role in roles}
 
 
 class PaneLoader:

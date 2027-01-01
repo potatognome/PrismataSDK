@@ -134,3 +134,57 @@ def test_framework_loader_rejects_menu_routes_as_configuration():
 
     with pytest.raises(ValueError, match="derived from pane_bindings"):
         UIFrameworkLoader.load(payload)
+
+
+def test_framework_loader_rejects_unknown_pane_binding_target():
+    payload = {
+        "id": "framework.bad-pane-binding",
+        "udi": "prismata.example.ui-framework.bad-pane-binding",
+        "kind": "ui-framework",
+        "version": "1.0.0",
+        "content": {
+            "panes": ["pane.left"],
+            "menus": ["menu.left"],
+            "pane_bindings": [{"pane": "pane.ghost", "menu": "menu.left"}],
+        },
+    }
+
+    with pytest.raises(ValueError, match="unknown pane"):
+        UIFrameworkLoader.load(payload)
+
+
+def test_framework_loader_rejects_unknown_menu_binding_target():
+    payload = {
+        "id": "framework.bad-menu-binding",
+        "udi": "prismata.example.ui-framework.bad-menu-binding",
+        "kind": "ui-framework",
+        "version": "1.0.0",
+        "content": {
+            "panes": ["pane.left"],
+            "menus": ["menu.left"],
+            "pane_bindings": [{"pane": "pane.left", "menu": "menu.ghost"}],
+        },
+    }
+
+    with pytest.raises(ValueError, match="unknown menu"):
+        UIFrameworkLoader.load(payload)
+
+
+def test_framework_loader_rejects_duplicate_menu_bindings():
+    payload = {
+        "id": "framework.duplicate-menu-binding",
+        "udi": "prismata.example.ui-framework.duplicate-menu-binding",
+        "kind": "ui-framework",
+        "version": "1.0.0",
+        "content": {
+            "panes": ["pane.left", "pane.right"],
+            "menus": ["menu.shared"],
+            "pane_bindings": [
+                {"pane": "pane.left", "menu": "menu.shared"},
+                {"pane": "pane.right", "menu": "menu.shared"},
+            ],
+        },
+    }
+
+    with pytest.raises(ValueError, match="duplicate menu binding"):
+        UIFrameworkLoader.load(payload)

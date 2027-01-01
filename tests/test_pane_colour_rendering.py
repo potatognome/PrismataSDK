@@ -136,15 +136,22 @@ def test_pane_runtime_falls_back_when_registry_border_glyphs_are_invalid():
 
 
 def test_pane_runtime_render_frame_emits_ansi_in_ansi_mode():
-    pane = Pane(id="pane.main", title="Ansi Pane", size={"width": 16, "height": 6}, colour_roles=["default", "border"])
+    pane = Pane(
+        id="pane.main",
+        title="Ansi Pane",
+        size={"width": 16, "height": 6},
+        colour_roles=["default"],
+        border_role="edge",
+    )
     runtime = PaneRuntime(pane=pane)
 
     frame = runtime.render_frame(
-        role_palette={"default": "#11aa22", "border": "#3344ee"},
+        role_palette={"default": "#11aa22", "edge": "#3344ee"},
         terminal_colour_mode="ansi",
     )
 
     assert "\x1b[" in frame
+    assert "\x1b[38;2;51;68;238m" in frame
     assert "Ansi Pane" in frame
 
 
