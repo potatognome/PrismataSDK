@@ -123,41 +123,45 @@ $CommitMessage = Get-GitValue `
     -RepositoryPath $RepoRoot `
     -Arguments @("log", "-1", "--format=%s")
 
+
 # ------------------------------------------------------------
 # 6. Extract fenced template content
 # ------------------------------------------------------------
 
 $Template = Get-Content -LiteralPath $TemplatePath -Raw
 
-# Locate the Template Content section.
-$SectionPattern = '(?ms)^## Template Content[ \t]*\r?\n(?<section>.*?)(?=^#{1,2}[ \t]+\S|\z)'
+# Locate the unique Template Content heading.
+$HeadingPattern = '(?m)^## Template Content[ \t]*$'
 
-$SectionMatches = [regex]::Matches(
+$Headings = [regex\]::Matches(
     $Template,
-    $SectionPattern
+    $HeadingPattern
 )
 
-if ($SectionMatches.Count -ne 1) {
-    throw "Expected exactly one '## Template Content' section."
+if ($Headings.Count -ne 1) {
+    throw "Expected exactly one '## Template Content' heading."
 }
 
-$Section = $SectionMatches[0].Groups["section"].Value
+# Search only after the heading.
+$StartIndex = $Headings[0].Index + $Headings[0].Length
 
-# Extract exactly one fenced text block.
+$Remaining = $Template.Substring($StartIndex)
+
+# Extract fenced text content.
 $FencePattern = '(?ms)^```text[ \t]*\r?\n(?<content>.*?)^```[ \t]*(?:\r?\n|\z)'
 
-$FenceMatches = [regex]::Matches(
-    $Section,
+$FenceMatches = [regex\]::Matches(
+    $Remaining,
     $FencePattern
 )
 
 if ($FenceMatches.Count -ne 1) {
-    throw "Expected exactly one fenced text block in Template Content."
+    throw "Expected exactly one fenced text block after Template Content."
 }
 
 $Content = $FenceMatches[0].Groups["content"].Value
 
-if ([string]::IsNullOrWhiteSpace($Content)) {
+if ([string\]::IsNullOrWhiteSpace($Content)) {
     throw "Template Content block is empty."
 }
 
