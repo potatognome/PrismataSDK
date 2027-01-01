@@ -287,11 +287,11 @@ if (-not (Test-Path -LiteralPath $OutputDir)) {
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
-$Stream = [System.IO.File\]::Open(
+$Stream = [System.IO.File]::Open(
     $OutputPath,
-    [System.IO.FileMode\]::CreateNew,
-    [System.IO.FileAccess\]::Write,
-    [System.IO.FileShare\]::None
+    [System.IO.FileMode]::CreateNew,
+    [System.IO.FileAccess]::Write,
+    [System.IO.FileShare]::None
 )
 
 try {
