@@ -8,7 +8,7 @@ source:
   created-date: 2026-12-31
   last-modified-by: Principal
   last-modified-date: 2026-12-31
-  path: templates/commit-baseline.template.md
+  path: docs/templates/commit-baseline.template.md
 ```
 
 ---
@@ -24,7 +24,6 @@ Prepares a commit baseline for a target repository or UDI scope and populates a 
 
 udi: prismata.{{REPOSITORY}}.commit-baseline.{{BASELINE_ID}}
 version: 1.0.0
-
 source:
   created-by: Principal
   created-date: {{DATE}}
