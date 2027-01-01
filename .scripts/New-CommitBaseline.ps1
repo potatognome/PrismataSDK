@@ -132,7 +132,7 @@ $Template = Get-Content -LiteralPath $TemplatePath -Raw
 # Locate the Template Content section.
 $SectionPattern = '(?ms)^## Template Content[ \t]*\r?\n(?<section>.*?)(?=^#{1,2}[ \t]+\S|\z)'
 
-$SectionMatches = [regex\]::Matches(
+$SectionMatches = [regex]::Matches(
     $Template,
     $SectionPattern
 )
@@ -146,7 +146,7 @@ $Section = $SectionMatches[0].Groups["section"].Value
 # Extract exactly one fenced text block.
 $FencePattern = '(?ms)^```text[ \t]*\r?\n(?<content>.*?)^```[ \t]*(?:\r?\n|\z)'
 
-$FenceMatches = [regex\]::Matches(
+$FenceMatches = [regex]::Matches(
     $Section,
     $FencePattern
 )
