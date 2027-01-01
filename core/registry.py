@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
+import yaml
 
 from .cmf import CMFLoader, PSOBuilder
 
@@ -13,7 +15,9 @@ class RegistryEntry:
     name: str
     kind: str
     source: str
+    udi: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    payload: dict[str, Any] = field(default_factory=dict)
 
 
 class ObjectRegistry:
@@ -21,16 +25,42 @@ class ObjectRegistry:
 
     def __init__(self) -> None:
         self._entries: dict[str, RegistryEntry] = {}
+        self._aliases: dict[str, set[str]] = {}
 
     def register(self, entry: RegistryEntry) -> RegistryEntry:
-        self._entries[entry.name] = entry
+        key = entry.udi or f"{entry.kind}:{entry.name}"
+        if key in self._entries:
+            raise ValueError(f"Object registry identity already registered: {key}")
+        self._entries[key] = entry
+        for alias in {entry.name, entry.udi}:
+            if alias:
+                self._aliases.setdefault(alias, set()).add(key)
         return entry
 
-    def resolve(self, name: str) -> RegistryEntry:
-        try:
-            return self._entries[name]
-        except KeyError as exc:
-            raise KeyError(f"Unknown object registry entry: {name}") from exc
+    def resolve(self, reference: str) -> RegistryEntry:
+        direct = self._entries.get(reference)
+        if direct is not None:
+            return direct
+
+        matches = self._aliases.get(reference, set())
+        if len(matches) == 1:
+            return self._entries[next(iter(matches))]
+        if len(matches) > 1:
+            kinds = sorted(self._entries[key].kind for key in matches)
+            raise KeyError(
+                f"Ambiguous object registry entry: {reference} ({', '.join(kinds)})"
+            )
+        raise KeyError(f"Unknown object registry entry: {reference}")
+
+    def resolve_payload(self, reference: str, *, expected_kind: str | None = None) -> dict[str, Any]:
+        entry = self.resolve(reference)
+        if expected_kind is not None and entry.kind != expected_kind:
+            raise KeyError(
+                f"Object registry entry {reference!r} has kind {entry.kind!r}, expected {expected_kind!r}"
+            )
+        if not entry.payload:
+            raise KeyError(f"Object registry entry {reference!r} has no resolved payload")
+        return dict(entry.payload)
 
     def list_entries(self) -> list[RegistryEntry]:
         return list(self._entries.values())
@@ -67,15 +97,53 @@ class RegistryLoader:
             kind = str(entry_data.get("kind", "unknown"))
             source = str(entry_data.get("source", name))
             metadata = dict(entry_data.get("metadata", {}))
-            entry = RegistryEntry(name=name, kind=kind, source=source, metadata=metadata)
+            udi = entry_data.get("udi")
+            entry = RegistryEntry(
+                name=str(name),
+                udi=str(udi) if isinstance(udi, str) else None,
+                kind=kind,
+                source=source,
+                metadata=metadata,
+                payload=dict(entry_data) if "content" in entry_data else {},
+            )
             registry.register(entry)
 
         return registry
 
     @staticmethod
+    def discover(directory: str | Path, registry: ObjectRegistry | None = None) -> ObjectRegistry:
+        registry = registry or ObjectRegistry()
+        registry_root = Path(directory)
+        if not registry_root.exists():
+            raise FileNotFoundError(f"Registry directory does not exist: {registry_root}")
+
+        for yaml_path in sorted(registry_root.rglob("*.yaml")):
+            payload = yaml.safe_load(yaml_path.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict):
+                raise TypeError(f"Registry object must contain a YAML mapping: {yaml_path}")
+
+            envelope = CMFLoader.load(payload)
+            try:
+                source_path = str(yaml_path.relative_to(registry_root))
+            except ValueError:
+                source_path = str(yaml_path)
+            registry.register(
+                RegistryEntry(
+                    name=envelope.id,
+                    udi=envelope.udi,
+                    kind=envelope.kind,
+                    source=source_path,
+                    metadata=envelope.metadata,
+                    payload=payload,
+                )
+            )
+
+        return registry
+
+    @staticmethod
     def build_pso(name: str, payload: dict[str, Any], registry: ObjectRegistry | None = None) -> dict[str, Any]:
-        if registry is not None and name not in registry._entries:
-            raise KeyError(f"No object registry entry found for {name!r}")
+        if registry is not None:
+            registry.resolve(name)
 
         envelope = CMFLoader.load(payload)
         return PSOBuilder.build(envelope)

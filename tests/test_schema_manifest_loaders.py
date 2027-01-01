@@ -44,7 +44,10 @@ def test_manifest_loader_loads_hello_udi_manifest():
     assert manifest.name == "prismata.example.module.hello_udi"
     assert manifest.version == "1.0.0"
     assert manifest.dependencies == []
-    assert manifest.capabilities == ["prismata.example.capability.hello_udi"]
+    assert manifest.capabilities == [
+        "prismata.example.capability.hello_udi",
+        "prismata.example.capability.hello_udi_quit",
+    ]
 
 
 def test_schema_loader_resolves_canonical_root_path(tmp_path):
@@ -72,6 +75,38 @@ def test_schema_loader_loads_schema_from_file(tmp_path):
 
     assert loaded.kind == "pane"
     assert loaded.rules[0].type == "at-least-one"
+
+
+def test_schema_loader_reads_canonical_yaml_content_contract(tmp_path):
+    schema_file = tmp_path / "pane.schema.yaml"
+    schema_file.write_text(
+        """
+id: pane
+udi: prismata.core.schema.pane
+kind: schema
+version: 1.1.0
+metadata: {}
+content:
+  type: object
+  fields:
+    border_pattern:
+      type: string
+    title:
+      type: string
+  required:
+    - title
+""".strip(),
+        encoding="utf-8",
+    )
+
+    loaded = SchemaLoader.load_from_file(schema_file)
+
+    assert loaded.fields == {
+        "border_pattern": {"type": "string"},
+        "title": {"type": "string"},
+    }
+    assert loaded.required == ["title"]
+    SchemaLoader.validate_payload(loaded, {"title": "Main"})
 
 
 def test_schema_loader_rejects_unknown_rule_field():

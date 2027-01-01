@@ -27,8 +27,8 @@ content:
   glyphs:
     top: '='
     bottom: '='
-    left: '||'
-    right: '||'
+    left: "\u2551"
+    right: "\u2551"
     top_left: "\u2554"
     top_right: "\u2557"
     bottom_left: "\u255A"

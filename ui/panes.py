@@ -378,7 +378,13 @@ class PaneLoader:
             visible=bool(content.get("visible", True)),
             enabled=bool(content.get("enabled", True)),
             colour_scheme=content.get("colour_scheme"),
-            colour_roles=list(content.get("colour_roles", [])),
+            colour_roles=(
+                list(content.get("colour_roles", []))
+                if isinstance(content.get("colour_roles"), list)
+                else [str(content["colour_role"])]
+                if isinstance(content.get("colour_role"), str)
+                else []
+            ),
             border_role=content.get("border_role"),
             border_pattern=content.get("border_pattern"),
         )

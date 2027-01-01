@@ -13,7 +13,7 @@ Read `.github/copilot-instructions.d/index.md` before repository work.
 - PrismataCore KADD: `../PrismataCore/evolution/kadd/` in a sibling-checkout workspace,
   or the separately versioned PrismataCore dependency when repositories are cloned independently.
 - SDK developer guide: `docs/guides/prismata.sdk.dev-guide.md`
-- Hello_UDI milestone plan: `docs/plans/hello_udi_milestone_plan.yaml`
+- Hello_UDI milestone plan: `evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml`
 - SDK migration plan: `.github/PrismataSDK-migration-plan.md`
 - Live migration checklist: `.github/checklists/prismatasdk-migration-checklist.md`
 

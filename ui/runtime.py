@@ -8,11 +8,10 @@ import shutil
 import sys
 from typing import Callable, Any
 
-import yaml
-
 from capabilities.registry import Capability, CapabilityRegistry, CapabilityResolver, CapabilityNotFoundError
 from core.chroma import ChromaLoader, ChromaSpec
 from core.manifests import Manifest, ManifestLoader
+from core.registry import ObjectRegistry, RegistryLoader
 from ui.frameworks import UIFramework, UIFrameworkLoader, UIFrameworkRuntime
 from ui.menus import Menu, MenuLoader
 from ui.panes import Pane, PaneLoader, PaneRuntime
@@ -101,8 +100,15 @@ class PaneOutputInjector:
 class HelloUDIRuntimeEngine:
     """Load and run the structural Hello UDI demonstration."""
 
-    def __init__(self, sdk_root: str | Path | None = None) -> None:
+    MANIFEST_UDI = "prismata.example.manifest.hello_udi"
+
+    def __init__(
+        self,
+        sdk_root: str | Path | None = None,
+        manifest_udi: str = MANIFEST_UDI,
+    ) -> None:
         self.sdk_root = Path(sdk_root or Path(__file__).resolve().parents[1])
+        self.manifest_udi = manifest_udi
         self.manifest: Manifest
         self.framework: UIFramework
         self.framework_runtime: UIFrameworkRuntime
@@ -114,62 +120,29 @@ class HelloUDIRuntimeEngine:
         self.pane_states: dict[str, str] = {}
         self.pane_histories: dict[str, list[str]] = {}
         self.pane_regions: dict[str, dict[str, int]] = {}
-        self.registry_payloads: dict[str, dict[str, Any]] = {}
+        self.input_regions: dict[str, dict[str, int]] = {}
+        self.object_registry = ObjectRegistry()
         self.border_payloads: dict[str, dict[str, Any]] = {}
-        self._reported_border_diagnostics: set[str] = set()
+        self._reported_render_diagnostics: set[str] = set()
         self.chroma: ChromaSpec | None = None
-        self.active_menu_pane: str = ""
-        self.active_input_targets: set[str] = set()
+        self.active_pane: str = ""
+        self.active_input_target: str | None = None
         self.terminal_colour_mode = detect_colour_mode(stream=sys.stdout, environ=os.environ)
         self.last_diagnostic: RuntimeDiagnostic | None = None
         self._load()
-
-    @staticmethod
-    def _load_yaml(path: Path) -> dict[str, Any]:
-        payload = yaml.safe_load(path.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict):
-            raise TypeError(f"{path} must contain a YAML mapping")
-        return payload
 
     def _emit_diagnostic(self, diagnostic: RuntimeDiagnostic) -> str:
         self.last_diagnostic = diagnostic
         return diagnostic.to_message()
 
-    def _resolve_examples_path(self, preferred: Path, legacy: Path | None = None) -> Path:
-        if preferred.exists():
-            return preferred
-        if legacy is not None and legacy.exists():
-            return legacy
-        return preferred
-
-    def _load_registry_objects(self) -> dict[str, dict[str, Any]]:
-        registry_root = self.sdk_root / "examples" / "registry"
-        payloads: dict[str, dict[str, Any]] = {}
-        for yaml_path in sorted(registry_root.rglob("*.yaml")):
-            payload = self._load_yaml(yaml_path)
-            object_udi = payload.get("udi")
-            object_id = payload.get("id")
-            if isinstance(object_udi, str):
-                payloads[object_udi] = payload
-            if isinstance(object_id, str):
-                payloads.setdefault(object_id, payload)
-        return payloads
-
-    def _index_border_payloads(self, payloads: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    def _index_border_payloads(self, registry: ObjectRegistry) -> dict[str, dict[str, Any]]:
         borders: dict[str, dict[str, Any]] = {}
-        for key, payload in payloads.items():
-            if not isinstance(payload, dict):
+        for entry in registry.list_entries():
+            if entry.kind != "border-pattern" or not entry.payload:
                 continue
-            if payload.get("kind") != "border-pattern":
-                continue
-            if isinstance(key, str):
-                borders[key] = payload
-            object_id = payload.get("id")
-            object_udi = payload.get("udi")
-            if isinstance(object_id, str):
-                borders[object_id] = payload
-            if isinstance(object_udi, str):
-                borders[object_udi] = payload
+            borders[entry.name] = entry.payload
+            if entry.udi:
+                borders[entry.udi] = entry.payload
         return borders
 
     def _resolve_border_payload(self, pane_udi: str, pane: Pane) -> dict[str, Any]:
@@ -182,8 +155,8 @@ class HelloUDIRuntimeEngine:
             return payload
 
         report_key = f"missing:{pane_udi}:{border_ref}"
-        if report_key not in self._reported_border_diagnostics:
-            self._reported_border_diagnostics.add(report_key)
+        if report_key not in self._reported_render_diagnostics:
+            self._reported_render_diagnostics.add(report_key)
             self._emit_diagnostic(
                 RuntimeDiagnostic(
                     code="border-reference-not-found",
@@ -205,19 +178,12 @@ class HelloUDIRuntimeEngine:
     def _load_capabilities(self, manifest: Manifest) -> None:
         self.capability_registry = CapabilityRegistry()
         self.capability = None
-        capabilities_root = self.sdk_root / "examples" / "capabilities"
-        payload_by_udi: dict[str, Path] = {}
-        for capability_path in sorted(capabilities_root.rglob("*.yaml")):
-            payload = self._load_yaml(capability_path)
-            object_udi = payload.get("udi")
-            if isinstance(object_udi, str):
-                payload_by_udi[object_udi] = capability_path
-
         for capability_udi in manifest.capabilities:
-            capability_path = payload_by_udi.get(capability_udi)
-            if capability_path is None:
-                raise ValueError(f"Capability file not found for manifest capability: {capability_udi}")
-            capability = Capability.load_from_file(capability_path)
+            capability_payload = self.object_registry.resolve_payload(
+                capability_udi,
+                expected_kind="capability",
+            )
+            capability = Capability.load(capability_payload)
             self.capability_registry.register(capability)
             if self.capability is None:
                 self.capability = capability
@@ -242,55 +208,67 @@ class HelloUDIRuntimeEngine:
 
         raise ValueError("Unable to resolve menu UDI from framework or manifest content")
 
-    def _load(self) -> None:
-        manifest_path = self.sdk_root / "examples" / "manifests" / "hello_udi" / "manifest.yaml"
-        self.manifest = ManifestLoader.load_from_file(manifest_path)
+    def _discover_manifest(self) -> Manifest:
+        manifests_root = self.sdk_root / "examples" / "manifests"
+        for manifest_path in sorted(manifests_root.rglob("manifest*.yaml")):
+            manifest = ManifestLoader.load_from_file(manifest_path)
+            if manifest.udi == self.manifest_udi:
+                return manifest
+        raise ValueError(f"Manifest UDI not found: {self.manifest_udi}")
 
-        registry_payloads = self._load_registry_objects()
-        self.registry_payloads = registry_payloads
-        self.border_payloads = self._index_border_payloads(registry_payloads)
+    def _load(self) -> None:
+        self.manifest = self._discover_manifest()
+        self.object_registry = RegistryLoader.discover(self.sdk_root / "examples" / "registry")
+        self.border_payloads = self._index_border_payloads(self.object_registry)
         manifest_content = self.manifest.content if isinstance(self.manifest.content, dict) else {}
         framework_ref = manifest_content.get("ui_framework") or manifest_content.get("framework")
         if not isinstance(framework_ref, str):
             raise ValueError("Manifest content must include 'ui_framework' (or compatibility key 'framework').")
 
-        if framework_ref not in registry_payloads:
-            raise ValueError(f"Framework reference not found in registry: {framework_ref}")
-        framework_payload = registry_payloads[framework_ref]
+        framework_payload = self.object_registry.resolve_payload(
+            framework_ref,
+            expected_kind="ui-framework",
+        )
         self.framework = UIFrameworkLoader.load(framework_payload)
         self.framework_runtime = UIFrameworkRuntime(framework=self.framework, panes=self.framework.panes)
 
         self.panes = {}
         for pane_udi in self.framework.panes:
-            pane_payload = registry_payloads.get(pane_udi)
-            if pane_payload is None:
-                raise ValueError(f"Pane reference not found in registry: {pane_udi}")
+            pane_payload = self.object_registry.resolve_payload(
+                pane_udi,
+                expected_kind="pane",
+            )
             pane = PaneLoader.load(pane_payload)
             if pane.udi:
                 self.panes[pane.udi] = pane
 
         menu_udi = self._resolve_menu_udi(framework_payload, self.manifest)
-        menu_payload = registry_payloads.get(menu_udi)
-        if menu_payload is None:
-            raise ValueError(f"Menu reference not found in registry: {menu_udi}")
+        menu_payload = self.object_registry.resolve_payload(
+            menu_udi,
+            expected_kind="menu",
+        )
         self.menu = MenuLoader.load(menu_payload)
 
         self._register_capability_handlers()
         self._load_capabilities(self.manifest)
         self.pane_states = {pane_udi: "" for pane_udi in self.panes}
         self.pane_histories = {pane_udi: [] for pane_udi in self.panes}
-        self.chroma = self._load_default_chroma()
-        for pane in self.panes.values():
-            if not pane.colour_roles:
-                pane.colour_roles = ["default", "primary-surface", "menu_surface", "border"]
-        self.active_menu_pane = str(
+        framework_content = framework_payload.get("content", {})
+        colour_scheme_ref = (
+            framework_content.get("colour_scheme")
+            if isinstance(framework_content, dict)
+            else None
+        )
+        self.chroma = self._load_chroma(
+            str(colour_scheme_ref) if isinstance(colour_scheme_ref, str) else None
+        )
+        self.active_pane = str(
             (framework_payload.get("content", {}) or {}).get("active_pane")
             or next(iter(self.framework.panes), "")
         )
-        if self.active_menu_pane not in self.panes and self.panes:
-            self.active_menu_pane = next(iter(self.panes))
-        if self.active_menu_pane:
-            self.active_input_targets.add(self.active_menu_pane)
+        if self.active_pane not in self.panes and self.panes:
+            self.active_pane = next(iter(self.panes))
+        self.active_input_target = self.active_pane or None
 
     @staticmethod
     def _ansi_rgb_to_hex(value: str) -> str:
@@ -302,12 +280,21 @@ class HelloUDIRuntimeEngine:
         red, green, blue = (max(0, min(255, int(part))) for part in parts)
         return "#{:02x}{:02x}{:02x}".format(red, green, blue)
 
-    def _load_default_chroma(self) -> ChromaSpec:
-        payload = self._load_yaml(
-            self._resolve_examples_path(
-                self.sdk_root / "examples" / "registry" / "colour-scheme.d" / "default.colour-scheme.object.yaml",
+    def _load_chroma(self, colour_scheme_ref: str | None) -> ChromaSpec:
+        if colour_scheme_ref is not None:
+            payload = self.object_registry.resolve_payload(
+                colour_scheme_ref,
+                expected_kind="colour-scheme",
             )
-        )
+        else:
+            candidates = [
+                entry.payload
+                for entry in self.object_registry.list_entries()
+                if entry.kind == "colour-scheme"
+            ]
+            if len(candidates) != 1:
+                raise ValueError("Unable to resolve an unambiguous default colour scheme")
+            payload = candidates[0]
         content = payload.get("content")
         role_mapping = content.get("roles") if isinstance(content, dict) else None
         if not isinstance(role_mapping, dict) and isinstance(content, dict):
@@ -379,15 +366,13 @@ class HelloUDIRuntimeEngine:
             return False, message
 
         if enabled:
-            self.active_input_targets.add(pane_udi)
-        else:
-            self.active_input_targets.discard(pane_udi)
+            self.active_pane = pane_udi
+            self.active_input_target = pane_udi
+        elif self.active_input_target == pane_udi:
+            self.active_input_target = None
         return True, None
 
     def select(self, key: str) -> tuple[bool, str | None]:
-        if key == "0":
-            return False, None
-
         menu_item = next((item for item in self.menu.items if item.id == key), None)
         if menu_item is None:
             message = self._emit_diagnostic(
@@ -397,7 +382,7 @@ class HelloUDIRuntimeEngine:
                     source_udi=self.menu.id,
                 )
             )
-            self._append_pane_output(self.active_menu_pane, message)
+            self._append_pane_output(self.active_pane, message)
             return True, message
         if menu_item.action == "quit":
             return False, None
@@ -410,7 +395,7 @@ class HelloUDIRuntimeEngine:
                     source_udi=menu_item.udi,
                 )
             )
-            self._append_pane_output(self.active_menu_pane, message)
+            self._append_pane_output(self.active_pane, message)
             return True, message
         if target_pane not in self.panes:
             message = self._emit_diagnostic(
@@ -420,7 +405,7 @@ class HelloUDIRuntimeEngine:
                     source_udi=menu_item.udi,
                 )
             )
-            self._append_pane_output(self.active_menu_pane, message)
+            self._append_pane_output(self.active_pane, message)
             return True, message
         try:
             resolved_capability = self.capability_registry.resolve(menu_item.capability)
@@ -432,7 +417,7 @@ class HelloUDIRuntimeEngine:
                     source_udi=menu_item.udi,
                 )
             )
-            self._append_pane_output(self.active_menu_pane, message)
+            self._append_pane_output(self.active_pane, message)
             return True, message
         capability_handler = self.capability_handlers.get(str(resolved_capability.udi or resolved_capability.name))
         if capability_handler is None:
@@ -443,7 +428,7 @@ class HelloUDIRuntimeEngine:
                     source_udi=menu_item.udi,
                 )
             )
-            self._append_pane_output(self.active_menu_pane, message)
+            self._append_pane_output(self.active_pane, message)
             return True, message
 
         context = ContextGraphBuilder.build(
@@ -461,9 +446,28 @@ class HelloUDIRuntimeEngine:
             output,
         )
         self._append_pane_output(target_pane, output)
-        self.active_menu_pane = target_pane
-        self.active_input_targets.add(target_pane)
+        self.active_pane = target_pane
+        self.active_input_target = target_pane
         return True, output
+
+    def resolve_local_region(
+        self,
+        pane_udi: str,
+        *,
+        x: int,
+        y: int,
+        width: int,
+        height: int,
+    ) -> dict[str, int]:
+        pane_region = self.pane_regions.get(pane_udi)
+        if pane_region is None:
+            raise KeyError(f"Pane region is not available before render: {pane_udi}")
+        return {
+            "x": pane_region["x"] + x,
+            "y": pane_region["y"] + y,
+            "width": min(width, max(0, pane_region["width"] - x)),
+            "height": min(height, max(0, pane_region["height"] - y)),
+        }
 
     def render(self) -> str:
         pane_order = [pane_udi for pane_udi in self.framework.panes if pane_udi in self.panes]
@@ -471,12 +475,13 @@ class HelloUDIRuntimeEngine:
             pane_order = list(self.panes.keys())
         pane_widths, pane_height = self._pane_widths_and_height(len(pane_order))
         menu_lines = self._menu_lines()
-        menu_owner_pane = self.framework_runtime.resolve_menu_target(self.menu.id) or self.active_menu_pane
+        menu_owner_pane = self.framework_runtime.resolve_menu_target(self.menu.id) or self.active_pane
         if menu_owner_pane not in self.panes:
-            menu_owner_pane = self.active_menu_pane if self.active_menu_pane in self.panes else pane_order[0]
+            menu_owner_pane = self.active_pane if self.active_pane in self.panes else pane_order[0]
         rendered_columns: list[list[str]] = []
         chroma_payload = self.chroma if self.chroma is not None else {"id": "default", "palette": {}}
         self.pane_regions = {}
+        self.input_regions = {}
         current_x = 0
         for index, pane_udi in enumerate(pane_order):
             pane_width = pane_widths[index] if index < len(pane_widths) else pane_widths[-1]
@@ -484,7 +489,17 @@ class HelloUDIRuntimeEngine:
             pane_runtime.pane.size = {"width": pane_width, "height": pane_height}
             self.pane_regions[pane_udi] = {"x": current_x, "y": 0, "width": pane_width, "height": pane_height}
             current_x += pane_width + 2
-            pinned_lines = menu_lines if pane_udi == menu_owner_pane else []
+            pinned_lines = list(menu_lines) if pane_udi == menu_owner_pane else []
+            if pane_udi == self.active_input_target:
+                pinned_lines.append("Selection: ")
+                input_y = min(max(2, 1 + len(pinned_lines)), max(2, pane_height - 2))
+                self.input_regions[pane_udi] = self.resolve_local_region(
+                    pane_udi,
+                    x=1,
+                    y=input_y,
+                    width=max(1, pane_width - 2),
+                    height=1,
+                )
             border_payload = self._resolve_border_payload(pane_udi, pane_runtime.pane)
             pane_lines = pane_runtime.render_frame(
                 chroma=chroma_payload,
@@ -498,9 +513,9 @@ class HelloUDIRuntimeEngine:
             if pane_runtime.border_diagnostics:
                 for border_diagnostic in pane_runtime.border_diagnostics:
                     report_key = f"{pane_udi}:{border_diagnostic}"
-                    if report_key in self._reported_border_diagnostics:
+                    if report_key in self._reported_render_diagnostics:
                         continue
-                    self._reported_border_diagnostics.add(report_key)
+                    self._reported_render_diagnostics.add(report_key)
                     self._emit_diagnostic(
                         RuntimeDiagnostic(
                             code="border-glyph-fallback",
@@ -511,9 +526,9 @@ class HelloUDIRuntimeEngine:
             if pane_runtime.colour_diagnostics:
                 for colour_diagnostic in pane_runtime.colour_diagnostics:
                     report_key = f"{pane_udi}:{colour_diagnostic}"
-                    if report_key in self._reported_border_diagnostics:
+                    if report_key in self._reported_render_diagnostics:
                         continue
-                    self._reported_border_diagnostics.add(report_key)
+                    self._reported_render_diagnostics.add(report_key)
                     self._emit_diagnostic(
                         RuntimeDiagnostic(
                             code="colour-role-fallback",

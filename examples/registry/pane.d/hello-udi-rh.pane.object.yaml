@@ -14,3 +14,7 @@ notes:
   - "M5 Pane Registry MVP"
 content:
   title: "Right Test Pane"
+  border_pattern: prismata.example-registry.border-pattern.double-line
+  border_role: border
+  colour_scheme: prismata.example-registry.colour-scheme.default
+  colour_role: secondary-surface

@@ -59,7 +59,7 @@ def test_capability_registry_rejects_duplicate_udi_registration():
 
 
 def test_hello_udi_capability_loads_as_cmf_capability():
-    path = Path(__file__).resolve().parents[1] / "examples" / "capabilities" / "hello_udi" / "hello_udi.yaml"
+    path = Path(__file__).resolve().parents[1] / "examples" / "registry" / "capability.d" / "hello-udi.capability.object.yaml"
 
     capability = Capability.load_from_file(path)
     registry = CapabilityRegistry()
@@ -70,3 +70,17 @@ def test_hello_udi_capability_loads_as_cmf_capability():
     assert resolved.udi == "prismata.example.capability.hello_udi"
     assert resolved.execution_target == "hello_udi_runtime"
     assert resolved.content["max_depth"] == 10
+
+
+def test_hello_udi_quit_capability_loads_as_cmf_capability():
+    path = Path(__file__).resolve().parents[1] / "examples" / "registry" / "capability.d" / "hello-udi.quit.capability.object.yaml"
+
+    capability = Capability.load_from_file(path)
+    registry = CapabilityRegistry()
+    registry.register(capability)
+
+    resolved = registry.resolve("prismata.example.capability.hello_udi_quit")
+
+    assert resolved.udi == "prismata.example.capability.hello_udi_quit"
+    assert resolved.execution_target == "hello_udi_runtime"
+    assert resolved.content["action"] == "quit"

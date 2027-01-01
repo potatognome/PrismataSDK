@@ -1,3 +1,5 @@
+import pytest
+
 from ui.frameworks import UIFramework, UIFrameworkLoader, UIFrameworkRuntime, resolve_menu_target
 
 
@@ -107,7 +109,6 @@ def test_framework_loader_derives_menu_routes_from_pane_bindings():
                 {"pane": "pane.left", "menu": "menu.left"},
                 {"pane": "pane.right", "menu": "menu.right"},
             ],
-            "menu_routes": {"menu.left": "pane.legacy"},
         },
     }
 
@@ -116,3 +117,20 @@ def test_framework_loader_derives_menu_routes_from_pane_bindings():
 
     assert runtime.resolve_menu_target("menu.left") == "pane.left"
     assert runtime.resolve_menu_target("menu.right") == "pane.right"
+
+
+def test_framework_loader_rejects_menu_routes_as_configuration():
+    payload = {
+        "id": "framework.legacy-route",
+        "udi": "prismata.example.ui-framework.legacy-route",
+        "kind": "ui-framework",
+        "version": "1.0.0",
+        "content": {
+            "panes": ["pane.left"],
+            "menus": ["menu.left"],
+            "menu_routes": {"menu.left": "pane.left"},
+        },
+    }
+
+    with pytest.raises(ValueError, match="derived from pane_bindings"):
+        UIFrameworkLoader.load(payload)

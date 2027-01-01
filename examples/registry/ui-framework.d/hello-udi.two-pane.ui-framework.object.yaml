@@ -6,7 +6,7 @@ tenant: null
 source:
   author: PrismataSDK
   repository: PrismataSDK
-  path: examples/registry/ui_frameworks/two_pane.yaml
+  path: examples/registry/ui-framework.d/hello-udi.two-pane.ui-framework.object.yaml
 metadata:
   name: Two Pane Layout
   layout: split
@@ -23,6 +23,7 @@ notes:
   - "M4 Two-Pane UI Framework MVP"
 content:
   layout: two_pane
+  colour_scheme: prismata.example-registry.colour-scheme.default
   panes:
     left: prismata.example.pane.lh_test
     right: prismata.example.pane.rh_test

@@ -54,7 +54,7 @@ This checklist tracks the execution status of the PrismataSDK migration against 
 - Repository instruction index: `.github/copilot-instructions.d/index.md`
 - Architectural authority: sibling PrismataCore `evolution/kadd/`
 - Developer guide: `docs/guides/prismata.sdk.dev-guide.md`
-- Hello_UDI plan: `docs/plans/hello_udi_milestone_plan.yaml`
+- Hello_UDI plan: `evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml`
 
 - Source of truth: `.github/PrismataSDK-migration-plan.md`
 - Execution tracker: this checklist should be updated as each migration phase is completed.

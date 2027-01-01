@@ -1,3 +1,6 @@
+import pytest
+
+from ui.menus import MenuLoader
 from ui.runtime import (
     ContextGraphBuilder,
     HelloUDICapability,
@@ -119,6 +122,36 @@ def test_hello_udi_engine_accepts_canonical_inject_into_pane_field():
     assert menu_item.resolved_target_pane == "prismata.example.pane.lh_test"
 
 
+def test_hello_udi_quit_menu_item_declares_capability():
+    engine = HelloUDIRuntimeEngine()
+    quit_item = next(item for item in engine.menu.items if item.id == "0")
+
+    assert quit_item.action == "quit"
+    assert quit_item.capability == "prismata.example.capability.hello_udi_quit"
+
+
+def test_menu_loader_rejects_noncanonical_target_pane():
+    payload = {
+        "id": "menu.test",
+        "udi": "prismata.example.menu.test",
+        "kind": "menu",
+        "version": "1.0.0",
+        "content": {
+            "items": [
+                {
+                    "id": "1",
+                    "label": "Legacy",
+                    "capability": "prismata.example.capability.test",
+                    "target_pane": "prismata.example.pane.test",
+                }
+            ]
+        },
+    }
+
+    with pytest.raises(ValueError, match="use inject_into_pane"):
+        MenuLoader.load(payload)
+
+
 def test_hello_udi_engine_reports_structured_diagnostic_for_invalid_target_pane():
     engine = HelloUDIRuntimeEngine()
     menu_item = next(item for item in engine.menu.items if item.id == "1")
@@ -144,19 +177,18 @@ def test_hello_udi_engine_falls_back_to_single_line_border_with_diagnostic():
     assert engine.last_diagnostic.code == "border-reference-not-found"
 
 
-def test_hello_udi_engine_supports_multiple_active_input_targets():
+def test_hello_udi_engine_maintains_one_active_input_target():
     engine = HelloUDIRuntimeEngine()
 
     success, message = engine.set_input_target("prismata.example.pane.rh_test", enabled=True)
     assert success is True
     assert message is None
-    assert "prismata.example.pane.lh_test" in engine.active_input_targets
-    assert "prismata.example.pane.rh_test" in engine.active_input_targets
+    assert engine.active_pane == "prismata.example.pane.rh_test"
+    assert engine.active_input_target == "prismata.example.pane.rh_test"
 
-    success_disable, _ = engine.set_input_target("prismata.example.pane.lh_test", enabled=False)
+    success_disable, _ = engine.set_input_target("prismata.example.pane.rh_test", enabled=False)
     assert success_disable is True
-    assert "prismata.example.pane.lh_test" not in engine.active_input_targets
-    assert "prismata.example.pane.rh_test" in engine.active_input_targets
+    assert engine.active_input_target is None
 
 
 def test_hello_udi_engine_reports_missing_input_target():
@@ -177,3 +209,17 @@ def test_hello_udi_engine_tracks_pane_regions_on_render():
 
     assert engine.pane_regions["prismata.example.pane.lh_test"]["x"] == 0
     assert engine.pane_regions["prismata.example.pane.rh_test"]["x"] == 32
+    assert engine.input_regions["prismata.example.pane.lh_test"]["x"] == 1
+
+
+def test_hello_udi_engine_resolves_pane_local_input_region():
+    engine = HelloUDIRuntimeEngine()
+    engine._terminal_layout = lambda: (30, 30, 12)
+    engine.render()
+    engine.set_input_target("prismata.example.pane.rh_test")
+
+    engine.render()
+
+    region = engine.input_regions["prismata.example.pane.rh_test"]
+    assert region["x"] > engine.pane_regions["prismata.example.pane.lh_test"]["width"]
+    assert region["width"] == 28

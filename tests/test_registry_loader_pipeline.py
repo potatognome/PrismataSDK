@@ -1,5 +1,6 @@
 from core.cmf import CMFLoader, PSOBuilder
 from core.registry import ObjectRegistry, RegistryEntry, RegistryLoader
+from pathlib import Path
 
 
 def test_registry_pipeline_builds_pso_runtime_objects():
@@ -31,3 +32,17 @@ def test_registry_pipeline_builds_pso_runtime_objects():
     pso_runtime = RegistryLoader.build_pso("pane.main", payload, loaded)
     assert pso_runtime["__pso__"] is True
     assert pso_runtime["content"]["title"] == "Main"
+
+
+def test_registry_discovers_payloads_by_udi_and_rejects_kind_mismatch():
+    root = Path(__file__).resolve().parents[1] / "examples" / "registry"
+
+    registry = RegistryLoader.discover(root)
+
+    pane = registry.resolve_payload("prismata.example.pane.lh_test", expected_kind="pane")
+    assert pane["id"] == "prismata.example.pane.lh_test"
+    try:
+        registry.resolve_payload("prismata.example.pane.lh_test", expected_kind="menu")
+        assert False, "Expected kind mismatch"
+    except KeyError as exc:
+        assert "has kind 'pane', expected 'menu'" in str(exc)

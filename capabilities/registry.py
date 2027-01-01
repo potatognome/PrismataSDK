@@ -25,10 +25,9 @@ class Capability:
     content: dict[str, Any] = field(default_factory=dict)
 
     @staticmethod
-    def load_from_file(path: str | Path) -> "Capability":
-        payload = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    def load(payload: dict[str, Any]) -> "Capability":
         if not isinstance(payload, dict):
-            raise TypeError("Capability file must contain a YAML mapping")
+            raise TypeError("Capability payload must contain a mapping")
 
         udi = payload.get("udi")
         name = payload.get("id") or udi
@@ -48,6 +47,11 @@ class Capability:
             execution_target=str(content.get("execution_target") or content.get("action") or ""),
             content=content,
         )
+
+    @staticmethod
+    def load_from_file(path: str | Path) -> "Capability":
+        payload = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        return Capability.load(payload)
 
 
 @dataclass(slots=True)

@@ -6,7 +6,7 @@ tenant: null
 source:
   author: PrismataSDK
   repository: PrismataSDK
-  path: examples/capabilities/hello_udi/hello_udi.yaml
+  path: examples/registry/capability.d/hello-udi.capability.object.yaml
 metadata:
   name: Hello UDI
   description: "Emit greetings for objects in the Hello UDI runtime context"

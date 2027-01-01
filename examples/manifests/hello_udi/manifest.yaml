@@ -14,6 +14,7 @@ relations:
   module: prismata.example.module.hello_udi
   capabilities:
     - prismata.example.capability.hello_udi
+    - prismata.example.capability.hello_udi_quit
 validation:
   cmf_compliant: true
   udi_compliant: true
@@ -27,3 +28,5 @@ content:
   capabilities:
     - udi: prismata.example.capability.hello_udi
       description: "Say hello to all related UDIs"
+    - udi: prismata.example.capability.hello_udi_quit
+      description: "Terminate the runtime event loop"

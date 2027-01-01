@@ -1,16 +1,16 @@
 # Hello_UDI Implementation Instructions
 
-The Hello_UDI plan is `docs/plans/hello_udi_milestone_plan.yaml`.
+The Hello_UDI plan is `evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml`.
 It is the sequencing and acceptance reference for the SDK vertical slice.
 
 ## Active Sequence
 
-- M0: complete
-- M1: complete
-- M2: active next gate
-- M3-M11: pending until dependencies pass
+- M0-M11: complete in the milestone plan
+- Post-milestone P0 hardening: validate registry discovery, canonical object
+  references, border/colour rendering, and pane-owned focus/layout before Vise.
 
-Do not implement later capabilities while M2 is incomplete.
+Do not bypass manifest, capability, framework, menu, or pane ownership boundaries
+when extending the runtime.
 
 ## Structural Path
 
@@ -31,4 +31,6 @@ Manifest
 - Menu items resolve capabilities and target panes.
 - Capabilities emit functional output, not presentation instructions.
 - Pane injectors place output; renderers present it.
-- Styling and tenant features remain excluded from structural acceptance.
+- Structural acceptance remains independent of styling; P0 hardening may cover
+  deterministic border, colour, and focus behavior once the structural path is
+  preserved.

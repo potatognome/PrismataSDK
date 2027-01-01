@@ -32,3 +32,4 @@ content:
       key: "0"
       name: "Quit"
       action: quit
+      capability: prismata.example.capability.hello_udi_quit

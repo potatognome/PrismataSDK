@@ -266,7 +266,7 @@ content:
       
       deliverables:
         - type: capability
-          path: examples/capabilities/hello_udi/hello_udi.yaml
+          path: examples/registry/capability.d/hello-udi.capability.object.yaml
           ref_udi: prismata.example.capability.hello_udi
           schema_reference: prismata.core.schema.capability
           content_requirements:
@@ -310,7 +310,7 @@ content:
       
       deliverables:
         - type: ui_framework
-          path: examples/registry/ui_frameworks/two_pane.yaml
+          path: examples/registry/ui-framework.d/hello-udi.two-pane.ui-framework.object.yaml
           ref_udi: prismata.example.ui_framework.two_pane
           schema_reference: prismata.core.schema.ui-framework
           content_requirements:
@@ -353,7 +353,7 @@ content:
       
       deliverables:
         - type: pane
-          path: examples/registry/panes/lh_test_pane.yaml
+          path: examples/registry/pane.d/hello-udi-lh.pane.object.yaml
           ref_udi: prismata.example.pane.lh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
@@ -362,7 +362,7 @@ content:
             - colour_role: default
             - padding: standard
         - type: pane
-          path: examples/registry/panes/rh_test_pane.yaml
+          path: examples/registry/pane.d/hello-udi-rh.pane.object.yaml
           ref_udi: prismata.example.pane.rh_test
           schema_reference: prismata.core.schema.pane
           content_requirements:
@@ -404,7 +404,7 @@ content:
       
       deliverables:
         - type: menu
-          path: examples/registry/menus/test_menu.yaml
+          path: examples/registry/menu.d/hello-udi.menu.object.yaml
           ref_udi: prismata.example.menu.test_menu
           schema_reference: prismata.core.schema.menu
           content_requirements:
@@ -424,25 +424,26 @@ content:
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
-            - target_pane_udi: prismata.example.pane.lh_test
+            - inject_into_pane: prismata.example.pane.lh_test
             - action_type: execute_capability
         - type: menu_item
           ref_udi: prismata.example.menu_item.test_rh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
-            - target_pane_udi: prismata.example.pane.rh_test
+            - inject_into_pane: prismata.example.pane.rh_test
             - action_type: execute_capability
         - type: menu_item
           ref_udi: prismata.example.menu_item.quit
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
+            - capability_udi: prismata.example.capability.hello_udi_quit
             - action_type: quit
       
       success_criteria:
         - Menu and all menu items are CMF-enveloped and UDI-compliant
         - Menu can be discovered and loaded
-        - Each menu item resolves to capability and target pane
+        - Each menu item resolves to capability and deterministic routing semantics
         - Menu selection routing is unambiguous
       
       acceptance_tests:

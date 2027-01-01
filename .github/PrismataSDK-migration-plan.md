@@ -6,7 +6,7 @@
 
 - Follow KADD in `../PrismataCore/evolution/kadd/` when repositories are sibling checkouts.
 - Follow PrismataSDK at `docs/guides/prismata.sdk.dev-guide.md`.
-- Track the Hello_UDI vertical slice in `docs/plans/hello_udi_milestone_plan.yaml`.
+- Track the Hello_UDI vertical slice in `evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml`.
 - Use `.github/copilot-instructions.d/index.md` for repository-specific agent guidance.
 - Treat the former combined Prismata repository as legacy migration input only.
 

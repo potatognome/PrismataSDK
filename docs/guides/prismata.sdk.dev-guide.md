@@ -312,7 +312,7 @@ Manifest
 ```
 
 The milestone plan is defined in
-`PrismataSDK/docs/plans/hello_udi_milestone_plan.yaml`. It is a phased implementation and verification plan; the guide
+`PrismataSDK/evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml`. It is a phased implementation and verification plan; the guide
 defines the architectural interpretation and working rules.
 
 ### Example menu

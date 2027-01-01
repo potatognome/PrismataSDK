@@ -13,12 +13,11 @@ class MenuItem:
     action: str | None = None
     capability: str | None = None
     inject_into_pane: str | None = None
-    target_pane: str | None = None
     enabled: bool = True
 
     @property
     def resolved_target_pane(self) -> str | None:
-        return self.inject_into_pane or self.target_pane
+        return self.inject_into_pane
 
 
 @dataclass(slots=True)
@@ -61,6 +60,10 @@ class MenuLoader:
         for raw_item in content.get("items", []):
             if not isinstance(raw_item, dict):
                 raise TypeError("Menu items must be dictionaries")
+            if "target_pane" in raw_item:
+                raise ValueError(
+                    "Menu item target_pane is not canonical; use inject_into_pane"
+                )
             key = str(raw_item.get("key") or raw_item.get("id") or len(items))
             items.append(
                 MenuItem(
@@ -71,7 +74,6 @@ class MenuLoader:
                     action=raw_item.get("action"),
                     capability=raw_item.get("capability"),
                     inject_into_pane=raw_item.get("inject_into_pane"),
-                    target_pane=raw_item.get("target_pane"),
                     enabled=bool(raw_item.get("enabled", True)),
                 )
             )

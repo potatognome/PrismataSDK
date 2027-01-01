@@ -91,6 +91,10 @@ class UIFrameworkLoader:
         content = payload.get("content")
         if not isinstance(content, dict):
             content = {}
+        if "menu_routes" in content:
+            raise ValueError("Framework menu_routes are derived from pane_bindings")
+        if "menu" in content:
+            raise ValueError("Framework menu must be declared through content.menus")
 
         panes = content.get("panes", [])
         if isinstance(panes, dict):
@@ -100,8 +104,6 @@ class UIFrameworkLoader:
 
         raw_menus = content.get("menus", [])
         menus = [str(menu_id) for menu_id in raw_menus] if isinstance(raw_menus, list) else []
-        if not menus and isinstance(content.get("menu"), str):
-            menus = [str(content["menu"])]
 
         raw_bindings = content.get("pane_bindings", [])
         pane_bindings: list[dict[str, str]] = []
@@ -121,15 +123,8 @@ class UIFrameworkLoader:
             metadata["layout"] = str(content["layout"])
 
         menu_routes: dict[str, str] = {}
-        if pane_bindings:
-            for binding in pane_bindings:
-                menu_routes[binding["menu"]] = binding["pane"]
-        else:
-            raw_routes = content.get("menu_routes", {})
-            if isinstance(raw_routes, dict):
-                menu_routes = {str(menu_id): str(route) for menu_id, route in raw_routes.items()}
-            if not menu_routes and isinstance(content.get("menu"), str):
-                menu_routes = {str(content["menu"]): "slot:left"}
+        for binding in pane_bindings:
+            menu_routes[binding["menu"]] = binding["pane"]
 
         return UIFramework(
             id=str(payload["id"]),

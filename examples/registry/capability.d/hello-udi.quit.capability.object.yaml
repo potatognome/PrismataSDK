@@ -1,0 +1,23 @@
+id: prismata.example.capability.hello_udi_quit
+udi: prismata.example.capability.hello_udi_quit
+kind: capability
+version: 1.0.0
+tenant: null
+source:
+  author: PrismataSDK
+  repository: PrismataSDK
+  path: examples/registry/capability.d/hello-udi.quit.capability.object.yaml
+metadata:
+  name: Hello UDI Quit
+  description: "Handle deterministic quit selection in the Hello UDI runtime"
+relations:
+  manifests:
+    - prismata.example.manifest.hello_udi
+validation:
+  cmf_compliant: true
+  udi_compliant: true
+notes:
+  - "M6 Menu Runtime MVP"
+content:
+  action: quit
+  execution_target: hello_udi_runtime
