@@ -150,7 +150,7 @@ $Remaining = $Template.Substring($StartIndex)
 # Extract fenced text content.
 $FencePattern = '(?ms)^```text[ \t]*\r?\n(?<content>.*?)^```[ \t]*(?:\r?\n|\z)'
 
-$FenceMatches = [regex\]::Matches(
+$FenceMatches = [regex]::Matches(
     $Remaining,
     $FencePattern
 )
@@ -161,7 +161,7 @@ if ($FenceMatches.Count -ne 1) {
 
 $Content = $FenceMatches[0].Groups["content"].Value
 
-if ([string\]::IsNullOrWhiteSpace($Content)) {
+if ([string]::IsNullOrWhiteSpace($Content)) {
     throw "Template Content block is empty."
 }
 
