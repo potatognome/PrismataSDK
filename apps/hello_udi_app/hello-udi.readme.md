@@ -1,18 +1,25 @@
 # Hello-UDI README
 
+```yaml
 udi: prismatasdk.hello-udi.readme.first
-version: 1.0.0
+version: 1.0.1
 source:
   created-by: Principal
   created-date: 2026-12-31
   last-modified-by: Principal
-  last-modified-date: 2026-12-31
+  last-modified-date: 2027-01-01
   path: apps/hello_udi_app/hello-udi.readme.md
+app-version: 1.2.0
+```
 
-## A first-class reference application for the Prismata ecosystem
+---
 
-**Status:** MVP/MVI validation and development  
-**Role:** Reference application, capability showcase, and integration conformance exemplar  
+## Overview
+
+A first-class reference application for the Prismata ecosystem
+
+**Status:** MVP/MVI validation and development
+**Role:** Reference application, capability showcase, and integration conformance exemplar
 **Ecosystem:** PrismataCore · PrismataSDK · Prismata applications
 
 Hello-UDI is a deliberately minimal, first-class Prismata application. It demonstrates how an ordinary application discovers, composes, and invokes capabilities through the same public interfaces available to every other Prismata application.

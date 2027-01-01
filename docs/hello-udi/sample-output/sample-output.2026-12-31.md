@@ -4,11 +4,12 @@
 udi: prismata.hello-udi.sample-output.2026-12-31
 version: 1.0.1
 source:
-  created-by: Principal
+  created-by: Hello-UDI [app-version 1.1.0]
+  commit-sha: ad8c7b2be337b1d1dc03f06a7df8697d4e7f0a97
   created-date: 2026-12-31
   last-modified-by: Principal
-  last-modified-date: 2026-12-31
-  path: docs/hello-udi/sample-output.d/sample-output.2026-12-31.md
+  last-modified-date: 2027-01-01
+  path: docs/hello-udi/sample-output/sample-output.2026-12-31.md
 ```
 
 ---
