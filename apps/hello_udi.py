@@ -9,6 +9,5 @@ if str(ROOT) not in sys.path:
 
 from apps.hello_udi_app import main
 
-
 if __name__ == "__main__":
     main()

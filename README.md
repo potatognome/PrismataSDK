@@ -1,4 +1,19 @@
-# PrismataSDK
+# PrismataSDK README
+
+```yaml
+udi: prismatasdk.meta.readme.first
+version: 1.0.1
+source:
+  created-by: Principal
+  created-date: 2026-10-16
+  last-modified-by: Principal
+  last-modified-date: 2026-12-31
+  path: README.md
+```
+
+---
+
+## Overview
 
 This repository is the migration scaffold for PrismataSDK under the CMF + PSO architecture.
 
@@ -14,14 +29,14 @@ The project is being migrated in phases aligned to the PrismataSDK migration pla
 
 ## Package layout
 
-- `core/` — CMF envelopes, schema loaders, registry primitives, and runtime builders
-- `ui/` — panes, menus, and UI framework composition objects
-- `capabilities/` — capability registry entry points
-- `tenants/` — tenant override loading and resolution
-- `cli/` — command-line validation and inspection
 - `apps/` — Vile, Vise, and Universe app entry points
+- `capabilities/` — capability registry entry points
+- `core/` — CMF envelopes, schema loaders, registry primitives, and runtime builders
+- `docs/` — user-facing guides and planning documentation
+- `evolution/` — governance and provenance records
 - `examples/` — reference manifests and runtime examples
 - `tests/` — migration-focused tests for loaders and UI runtime
+- `ui/` — panes, menus, and UI framework rendering and composition
 
 ## Migration principle
 

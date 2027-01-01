@@ -1,21 +1,17 @@
----
-# Hello_UDI Milestone Development Plan
-# CMF-Enveloped Planning Document
-# PrismataCore + PrismataSDK Collaborative Milestone Plan
-
 id: prismata.core.document.hello-udi-milestone-plan
 udi: prismata.core.document.hello-udi-milestone-plan
 kind: milestone-plan
-version: 1.0.0
+version: 1.0.1
 tenant: null
 
 source:
   origin: internal
   repository: potatognome/PrismataCore
   branch: main
-  created_at: 2026-11-16T20:04:19Z
-  created_by: copilot
-  last_modified_at: 2026-11-21T18:10:15-05:00
+  created-date: 2026-11-16
+  created-by: copilot
+  last-modified-date: 2026-12-31
+  last-modified-by: Principal
 
 metadata:
   name: Hello_UDI Milestone Development Plan
@@ -226,7 +222,7 @@ content:
       deliverables:
         - type: manifest
           path: examples/manifests/hello_udi/manifest.yaml
-          ref_udi: prismata.example.manifest.hello_udi
+          udi-ref: prismata.example.manifest.hello_udi
           schema_reference: prismata.core.schema.manifest
           content_requirements:
             - module_udi: prismata.example.module.hello_udi
@@ -266,8 +262,13 @@ content:
       
       deliverables:
         - type: capability
+<<<<<<<< HEAD:evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml
           path: examples/registry/capability.d/hello-udi.capability.object.yaml
           ref_udi: prismata.example.capability.hello_udi
+========
+          path: examples/capabilities/hello_udi/hello_udi.yaml
+          udi-ref: prismata.example.capability.hello_udi
+>>>>>>>> main:evolution/milestones/hello-udi.milestone-plan.yaml
           schema_reference: prismata.core.schema.capability
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
@@ -310,8 +311,13 @@ content:
       
       deliverables:
         - type: ui_framework
+<<<<<<<< HEAD:evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml
           path: examples/registry/ui-framework.d/hello-udi.two-pane.ui-framework.object.yaml
           ref_udi: prismata.example.ui_framework.two_pane
+========
+          path: examples/registry/ui_frameworks/two_pane.yaml
+          udi-ref: prismata.example.ui_framework.two_pane
+>>>>>>>> main:evolution/milestones/hello-udi.milestone-plan.yaml
           schema_reference: prismata.core.schema.ui-framework
           content_requirements:
             - framework_name: Two Pane Layout
@@ -353,8 +359,13 @@ content:
       
       deliverables:
         - type: pane
+<<<<<<<< HEAD:evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml
           path: examples/registry/pane.d/hello-udi-lh.pane.object.yaml
           ref_udi: prismata.example.pane.lh_test
+========
+          path: examples/registry/panes/lh_test_pane.yaml
+          udi-ref: prismata.example.pane.lh_test
+>>>>>>>> main:evolution/milestones/hello-udi.milestone-plan.yaml
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Left Pane Test
@@ -362,8 +373,13 @@ content:
             - colour_role: default
             - padding: standard
         - type: pane
+<<<<<<<< HEAD:evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml
           path: examples/registry/pane.d/hello-udi-rh.pane.object.yaml
           ref_udi: prismata.example.pane.rh_test
+========
+          path: examples/registry/panes/rh_test_pane.yaml
+          udi-ref: prismata.example.pane.rh_test
+>>>>>>>> main:evolution/milestones/hello-udi.milestone-plan.yaml
           schema_reference: prismata.core.schema.pane
           content_requirements:
             - pane_name: Right Pane Test
@@ -404,8 +420,13 @@ content:
       
       deliverables:
         - type: menu
+<<<<<<<< HEAD:evolution/milestones/hello-udi/hello-udi.milestone-plan.yaml
           path: examples/registry/menu.d/hello-udi.menu.object.yaml
           ref_udi: prismata.example.menu.test_menu
+========
+          path: examples/registry/menus/test_menu.yaml
+          udi-ref: prismata.example.menu.test_menu
+>>>>>>>> main:evolution/milestones/hello-udi.milestone-plan.yaml
           schema_reference: prismata.core.schema.menu
           content_requirements:
             - menu_name: Test Menu
@@ -420,21 +441,21 @@ content:
                   label: "0) Quit"
                   order: 0
         - type: menu_item
-          ref_udi: prismata.example.menu_item.test_lh
+          udi-ref: prismata.example.menu_item.test_lh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - inject_into_pane: prismata.example.pane.lh_test
             - action_type: execute_capability
         - type: menu_item
-          ref_udi: prismata.example.menu_item.test_rh
+          udi-ref: prismata.example.menu_item.test_rh
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi
             - inject_into_pane: prismata.example.pane.rh_test
             - action_type: execute_capability
         - type: menu_item
-          ref_udi: prismata.example.menu_item.quit
+          udi-ref: prismata.example.menu_item.quit
           schema_reference: prismata.core.schema.menu-item
           content_requirements:
             - capability_udi: prismata.example.capability.hello_udi_quit
@@ -521,7 +542,7 @@ content:
       
       deliverables:
         - type: capability
-          ref_udi: prismata.example.capability.hello_udi
+          udi-ref: prismata.example.capability.hello_udi
           implementation: |
             Given runtime context with related_objects[]:
             
@@ -739,3 +760,4 @@ content:
     - Add tenant override loading and resolution as a later SDK milestone
     - Add CLI commands for validate, build, preview, list, and inspect
     - Complete app migrations for Vile, Vise, and Universe separately
+
