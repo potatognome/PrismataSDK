@@ -2,7 +2,7 @@
 
 ```yaml
 udi: prismata.sdk.template.commit-baseline
-version: 1.0.0
+version: 1.1.0
 source:
   created-by: Principal
   created-date: 2026-12-31
@@ -21,20 +21,24 @@ Prepares a commit baseline for a target repository or UDI scope and populates a 
 
 ```text
 # {{REPOSITORY}} Commit Baseline
+```
 
+```yaml
 udi: prismata.{{REPOSITORY}}.commit-baseline.{{BASELINE_ID}}
 version: 1.0.0
 source:
-  created-by: Principal
+  created-by: .scripts/New-CommitBaseline.ps1
   created-date: {{DATE}}
-  last-modified-by: Principal
+  last-modified-by: .scripts/New-CommitBaseline.ps1
   last-modified-date: {{DATE}}
   path: {{OUTPUT_PATH}}
+```
 
 ---
 
 ## Repository Baseline
 
+```yaml
 repository: {{REPOSITORY}}
 branch: {{BRANCH}}
 commit-sha: {{COMMIT_SHA}}
@@ -46,11 +50,13 @@ application: {{APPLICATION}}
 application-version: {{APP_VERSION}}
 
 baseline-status: 🟡 PENDING
+```
 
 ---
 
 ## Validation Scope
 
+```yaml
 purpose:
   - integration-baseline
   - regression-reference
@@ -60,6 +66,7 @@ domains:
   - capability-resolution
   - registry
   - runtime
+```
 
 ---
 
@@ -90,6 +97,7 @@ domains:
 
 ## Baseline Disposition
 
+```yaml
 status: 🟡 PENDING
 approved-by: Principal
 approved-date: PENDING
