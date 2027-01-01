@@ -1,5 +1,6 @@
 # Hello-UDI MVP/MVI acceptance checklist
 
+```yaml
 udi: prismatasdk.hello-udi.checklist.mvp-checklist
 version: 1.0.0
 source:
@@ -8,6 +9,9 @@ source:
   last-modified-by: Principal
   last-modified-date: 2026-12-31
   path: docs/hello-udi/mvp.checklist.md
+```
+
+---
 
 ## Checklist
 

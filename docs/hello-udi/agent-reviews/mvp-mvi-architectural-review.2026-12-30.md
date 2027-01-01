@@ -1,5 +1,6 @@
 # Hello-UDI MVP/MVI Architectural Review and Improvement Proposal
 
+```yaml
 udi: prismatasdk.hello-udi.reviews.2026-12-30
 version: 1.0.1
 source:
@@ -8,6 +9,9 @@ source:
   last-modified-by: Principal
   last-modified-date: 2026-12-31
   path: docs/hello-udi/agent-reviews/mvp-mvi-architectural-review.2026-12-30.md
+```
+
+---
 
 ## Scope
 

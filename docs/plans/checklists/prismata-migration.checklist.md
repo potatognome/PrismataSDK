@@ -1,13 +1,17 @@
 # PrismataSDK Migration Checklist
 
+```yaml
 udi: prismata.meta.checklist.prismata-migration
-version: 1.0.1
+version: 1.0.2
 source:
   created-by: Copilot
   created-date: 2026-12-14
   last-modified-by: Principal
   last-modified-date: 2026-12-31
   path: docs/plans/checklists/prismata-migration.checklist.md
+```
+
+---
 
 ## Purpose
 

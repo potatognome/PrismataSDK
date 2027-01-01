@@ -1,13 +1,17 @@
 # PrismataSDK Developer Guide
 
+```yaml
 udi: prismata.meta.dev-guides.prismatasdk
-version: 1.0.1
+version: 1.0.2
 source:
   created-by: Principal
   created-date: 2026-12-14
   last-modified-by: Principal
   last-modified-date: 2026-12-31
-  path: docs/hello-udi/mvp.checklist.md
+  path: docs/dev-guides/prismata.sdk.dev-guide.md
+```
+
+---
 
 ## Purpose
 

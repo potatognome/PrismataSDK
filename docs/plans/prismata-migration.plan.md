@@ -1,13 +1,17 @@
 # PrismataSDK Migration Plan
 
+```yaml
 udi: prismata.meta.plan-docs.prismata-migration
-version: 1.0.2
+version: 1.0.3
 source:
   created-by: Copilot
   created-date: 2026-10-15
   last-modified-by: Principal
   last-modified-date: 2026-12-31
   path: docs/plans/prismata-migration.plan.md
+```
+
+---
 
 ## Architectural References
 
