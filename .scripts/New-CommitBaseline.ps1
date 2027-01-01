@@ -131,7 +131,7 @@ $CommitMessage = Get-GitValue `
 $Template = Get-Content -LiteralPath $TemplatePath -Raw
 
 # Locate the unique Template Content heading.
-$HeadingPattern = '(?m)^## Template Content[ \t]*$'
+$HeadingPattern = '(?im)^[ \t]*##[ \t]+Template[ \t]+Content[ \t]*\r?$'
 
 $Headings = [regex]::Matches(
     $Template,
