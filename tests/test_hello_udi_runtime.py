@@ -188,6 +188,50 @@ def test_hello_udi_engine_reports_structured_diagnostic_for_invalid_target_pane(
     assert "Target pane is not part of the composed framework" in message
 
 
+def test_hello_udi_engine_rejects_disabled_menu_item_execution():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+    menu_item.enabled = False
+
+    continue_running, message = engine.select("1")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[menu-item-disabled]")
+    assert None not in engine.pane_states
+
+
+def test_hello_udi_engine_rejects_unsupported_menu_action_before_execution():
+    engine = HelloUDIRuntimeEngine()
+    menu_item = next(item for item in engine.menu.items if item.id == "1")
+    menu_item.action = "unexpected_action"
+    menu_item.inject_into_pane = None
+
+    continue_running, message = engine.select("1")
+
+    assert continue_running is True
+    assert message is not None
+    assert message.startswith("[menu-item-unsupported-action]")
+    assert None not in engine.pane_histories
+
+
+def test_hello_udi_engine_requires_menu_binding_for_render():
+    engine = HelloUDIRuntimeEngine()
+    engine.framework_runtime.menu_routes = {}
+    engine.framework.menu_routes = {}
+
+    with pytest.raises(ValueError, match="Framework menu has no pane binding"):
+        engine.render()
+
+
+def test_hello_udi_engine_rejects_non_composed_menu_binding_for_render():
+    engine = HelloUDIRuntimeEngine()
+    engine.framework_runtime.menu_routes[engine.menu.id] = "prismata.example.pane.ghost"
+
+    with pytest.raises(ValueError, match="Framework menu resolves to non-composed pane"):
+        engine.render()
+
+
 def test_hello_udi_engine_falls_back_to_single_line_border_with_diagnostic():
     engine = HelloUDIRuntimeEngine()
     pane = engine.panes["prismata.example.pane.lh_test"]

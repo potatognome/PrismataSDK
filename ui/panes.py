@@ -238,12 +238,15 @@ class PaneRuntime:
         for row in range(1, pane_height - 1):
             if row == 1:
                 content = header[:body_width]
-                row_text = choice["left"] + content.ljust(body_width) + choice["right"]
             else:
                 content_index = row - 2
                 content = wrapped_content[content_index] if content_index < len(wrapped_content) else ""
-                row_text = choice["left"] + content[:body_width].ljust(body_width) + choice["right"]
-            lines.append(colourize(row_text, fg_hex=content_colour, mode=terminal_colour_mode))
+            line_content = content[:body_width].ljust(body_width)
+            lines.append(
+                colourize(choice["left"], fg_hex=border_colour, mode=terminal_colour_mode)
+                + colourize(line_content, fg_hex=content_colour, mode=terminal_colour_mode)
+                + colourize(choice["right"], fg_hex=border_colour, mode=terminal_colour_mode)
+            )
 
         bottom = choice["bottom_left"] + (choice["bottom"] * max(0, pane_width - 2)) + choice["bottom_right"]
         lines.append(colourize(bottom, fg_hex=border_colour, mode=terminal_colour_mode))

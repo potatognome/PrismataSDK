@@ -32,16 +32,12 @@ class ObjectRegistry:
         if key in self._entries:
             raise ValueError(f"Object registry identity already registered: {key}")
         self._entries[key] = entry
-        for alias in {entry.name, entry.udi}:
+        for alias in {entry.name, entry.udi, key}:
             if alias:
                 self._aliases.setdefault(alias, set()).add(key)
         return entry
 
     def resolve(self, reference: str) -> RegistryEntry:
-        direct = self._entries.get(reference)
-        if direct is not None:
-            return direct
-
         matches = self._aliases.get(reference, set())
         if len(matches) == 1:
             return self._entries[next(iter(matches))]

@@ -395,6 +395,26 @@ class HelloUDIRuntimeEngine:
             )
             self._append_pane_output(self.active_pane, message)
             return True, message
+        if not menu_item.enabled:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="menu-item-disabled",
+                    message=f"Menu item {key} is disabled",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_pane, message)
+            return True, message
+        if menu_item.action not in {"execute_capability", "quit"}:
+            message = self._emit_diagnostic(
+                RuntimeDiagnostic(
+                    code="menu-item-unsupported-action",
+                    message=f"Menu item {key} has unsupported action: {menu_item.action}",
+                    source_udi=menu_item.udi,
+                )
+            )
+            self._append_pane_output(self.active_pane, message)
+            return True, message
         target_pane = menu_item.resolved_target_pane
         if not menu_item.capability:
             message = self._emit_diagnostic(
@@ -506,9 +526,11 @@ class HelloUDIRuntimeEngine:
             pane_order = list(self.panes.keys())
         pane_widths, pane_height = self._pane_widths_and_height(len(pane_order))
         menu_lines = self._menu_lines()
-        menu_owner_pane = self.framework_runtime.resolve_menu_target(self.menu.id) or self.active_pane
-        if menu_owner_pane not in self.panes:
-            menu_owner_pane = self.active_pane if self.active_pane in self.panes else pane_order[0]
+        menu_owner_pane = self.framework_runtime.resolve_menu_target(self.menu.id)
+        if menu_owner_pane is None:
+            raise ValueError(f"Framework menu has no pane binding: {self.menu.id}")
+        if menu_owner_pane not in pane_order:
+            raise ValueError(f"Framework menu resolves to non-composed pane: {menu_owner_pane}")
         rendered_columns: list[list[str]] = []
         chroma_payload = self.chroma if self.chroma is not None else {"id": "default", "palette": {}}
         self.pane_regions = {}

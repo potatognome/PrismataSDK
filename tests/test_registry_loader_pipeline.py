@@ -1,3 +1,5 @@
+import pytest
+
 from core.cmf import CMFLoader, PSOBuilder
 from core.registry import ObjectRegistry, RegistryEntry, RegistryLoader
 from pathlib import Path
@@ -46,3 +48,25 @@ def test_registry_discovers_payloads_by_udi_and_rejects_kind_mismatch():
         assert False, "Expected kind mismatch"
     except KeyError as exc:
         assert "has kind 'pane', expected 'menu'" in str(exc)
+
+
+def test_registry_resolve_rejects_alias_collisions_even_with_direct_udi_match():
+    registry = ObjectRegistry()
+    registry.register(
+        RegistryEntry(
+            name="pane.primary",
+            kind="pane",
+            source="pane.d/pane.primary.yaml",
+            udi="shared",
+        )
+    )
+    registry.register(
+        RegistryEntry(
+            name="shared",
+            kind="menu",
+            source="menu.d/menu.shared.yaml",
+        )
+    )
+
+    with pytest.raises(KeyError, match="Ambiguous object registry entry: shared"):
+        registry.resolve("shared")

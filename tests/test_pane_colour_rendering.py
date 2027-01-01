@@ -155,6 +155,30 @@ def test_pane_runtime_render_frame_emits_ansi_in_ansi_mode():
     assert "Ansi Pane" in frame
 
 
+def test_pane_runtime_render_frame_uses_border_colour_for_middle_glyphs():
+    pane = Pane(
+        id="pane.main",
+        title="Ansi Pane",
+        size={"width": 16, "height": 6},
+        colour_roles=["default"],
+        border_role="edge",
+    )
+    runtime = PaneRuntime(pane=pane)
+
+    frame = runtime.render_frame(
+        role_palette={"default": "#11aa22", "edge": "#3344ee"},
+        terminal_colour_mode="ansi",
+    )
+
+    border_segment = "\x1b[38;2;51;68;238m│\x1b[0m"
+    content_segment = "\x1b[38;2;17;170;34m"
+    middle_row = frame.splitlines()[2]
+
+    assert middle_row.startswith(border_segment)
+    assert content_segment in middle_row
+    assert middle_row.endswith(border_segment)
+
+
 def test_pane_runtime_tracks_missing_colour_role_diagnostics():
     pane = Pane(id="pane.main", colour_roles=["default", "missing-role"])
     runtime = PaneRuntime(pane=pane)
