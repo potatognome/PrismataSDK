@@ -36,7 +36,7 @@ def test_manifest_loader_loads_runtime_manifest():
 
 
 def test_manifest_loader_loads_hello_udi_manifest():
-    path = Path(__file__).resolve().parents[1] / "examples" / "manifests" / "hello_udi" / "manifest.yaml"
+    path = Path(__file__).resolve().parents[2] / "examples" / "manifests" / "hello_udi" / "manifest.yaml"
 
     manifest = ManifestLoader.load_from_file(path)
 

@@ -12,7 +12,6 @@ def test_examples_registry_build_pso():
     candidates = []
     p = Path(__file__).resolve()
     candidates.append(p.parents[2] / "examples" / "registry")
-    candidates.append(p.parents[3] / "PrismataSDK" / "examples" / "registry")
     candidates.append(Path.cwd() / "examples" / "registry")
     candidates.append(Path.cwd() / "PrismataSDK" / "examples" / "registry")
 

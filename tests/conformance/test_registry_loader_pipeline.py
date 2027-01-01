@@ -37,7 +37,7 @@ def test_registry_pipeline_builds_pso_runtime_objects():
 
 
 def test_registry_discovers_payloads_by_udi_and_rejects_kind_mismatch():
-    root = Path(__file__).resolve().parents[1] / "examples" / "registry"
+    root = Path(__file__).resolve().parents[2] / "examples" / "registry"
 
     registry = RegistryLoader.discover(root)
 

@@ -59,7 +59,7 @@ def test_capability_registry_rejects_duplicate_udi_registration():
 
 
 def test_hello_udi_capability_loads_as_cmf_capability():
-    path = Path(__file__).resolve().parents[1] / "examples" / "registry" / "capability.d" / "hello-udi.capability.object.yaml"
+    path = Path(__file__).resolve().parents[2] / "examples" / "registry" / "capability.d" / "hello-udi.capability.object.yaml"
 
     capability = Capability.load_from_file(path)
     registry = CapabilityRegistry()
@@ -73,7 +73,7 @@ def test_hello_udi_capability_loads_as_cmf_capability():
 
 
 def test_hello_udi_quit_capability_loads_as_cmf_capability():
-    path = Path(__file__).resolve().parents[1] / "examples" / "registry" / "capability.d" / "hello-udi.quit.capability.object.yaml"
+    path = Path(__file__).resolve().parents[2] / "examples" / "registry" / "capability.d" / "hello-udi.quit.capability.object.yaml"
 
     capability = Capability.load_from_file(path)
     registry = CapabilityRegistry()

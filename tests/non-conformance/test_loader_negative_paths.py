@@ -47,7 +47,7 @@ def test_registry_loader_build_pso_requires_registered_name_when_registry_provid
         RegistryLoader.build_pso("pane.missing", payload, registry)
         assert False, "Expected KeyError for unregistered object name"
     except KeyError as exc:
-        assert "No object registry entry" in str(exc)
+        assert "Unknown object registry entry" in str(exc)
 
 
 def test_resolve_pane_location_rejects_unknown_mode():
