@@ -128,7 +128,10 @@ $CommitMessage = Get-GitValue `
 # 6. Extract fenced template content
 # ------------------------------------------------------------
 
-$Template = Get-Content -LiteralPath $TemplatePath -Raw
+$Template = [System.IO.File]::ReadAllText(
+    $TemplatePath,
+    [System.Text.Encoding]::UTF8
+)
 
 # Locate the unique Template Content heading.
 $HeadingPattern = '(?im)^[ \t]*##[ \t]+Template[ \t]+Content[ \t]*\r?$'
@@ -276,9 +279,6 @@ if ($DryRun) {
 # 10. Create baseline file
 # ------------------------------------------------------------
 
-# All validation is complete.
-# No filesystem changes have occurred before this point.
-
 if (-not (Test-Path -LiteralPath $OutputDir)) {
     New-Item -ItemType Directory `
         -Path $OutputDir `
@@ -287,8 +287,7 @@ if (-not (Test-Path -LiteralPath $OutputDir)) {
 
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
-# CreateNew prevents overwriting existing baselines.
-$Stream = New-Object System.IO.FileStream(
+$Stream = [System.IO.File\]::Open(
     $OutputPath,
     [System.IO.FileMode\]::CreateNew,
     [System.IO.FileAccess\]::Write,
