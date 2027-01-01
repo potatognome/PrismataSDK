@@ -133,7 +133,7 @@ $Template = Get-Content -LiteralPath $TemplatePath -Raw
 # Locate the unique Template Content heading.
 $HeadingPattern = '(?m)^## Template Content[ \t]*$'
 
-$Headings = [regex\]::Matches(
+$Headings = [regex]::Matches(
     $Template,
     $HeadingPattern
 )
