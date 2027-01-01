@@ -139,7 +139,7 @@ $Headings = [regex]::Matches(
 )
 
 if ($Headings.Count -ne 1) {
-    throw "Expected exactly one '## Template Content' heading."
+    throw "Expected one Template Content heading; found $($Headings.Count). Check $TemplatePath"
 }
 
 # Search only after the heading.
